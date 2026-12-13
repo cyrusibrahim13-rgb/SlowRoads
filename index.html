@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SlowRoads: Endless Driving</title>
-<!-- v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
+<!-- v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
+     v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
      v7.8 (bug fixes + park view): the park screen now shows only the car, a flat ground pad and its shadow (no road, sensors or beams); the top-screen car in P now sits level and still on its shadow (no slope tilt, suspension bob or stale steering lock), headlight beams follow the body again; P is a true parking brake (locks the car dead still, also on steep slopes, shrugs off nudges); handbrake drift blends in smoothly (grip, yaw and drag ramp with the drift amount instead of dropping at once); manual gear changes never cause a surge (pedal-release latch + soft throttle ramp after every shift, P/N/R/D no longer carry over stale drift or pedal demand).
      v7.7: headlight glow on the top-screen 3D car; real storage space inside the car's trunk (walls, lining, spare wheel, luggage); manual gears reworked (R: forward pedal reverses, back pedal brakes; D/N/R brake lights on whenever the brake is held; park view only in P; gears can be changed while moving, only P needs a full stop).
      v7.6: new CHILL gear (proximity sensors fully on, top view, 20 mph cap, no FSD); P/R/N/D can be shifted by hand (menu option, key G for CHILL); handbrake drifting with tyre screech, skid marks and tyre smoke.
@@ -332,6 +333,23 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 #tesla.drive #tsProfile,#tesla.drive #tsHome{opacity:0;pointer-events:none}
 #lightStack{position:absolute;left:14px;top:88px;display:flex;flex-direction:column;gap:10px;z-index:4}
 #cardMedia{left:16px;top:588px;width:428px;height:92px;z-index:4}
+/* v7.9.1 (from v8.0): FSD status pill, wheel-icon states + pop animation, brake in the throttle bar */
+#fsdPill{position:absolute;left:50%;top:48px;z-index:6;display:inline-flex;align-items:center;gap:7px;height:26px;max-width:270px;padding:0 12px 0 8px;border-radius:13px;
+  background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--acc)) 38%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--tx);font-size:11.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translate(-50%,-8px) scale(.96);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+#fsdPill.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#tesla.park #fsdPill{opacity:0}
+#fsdPill svg{width:16px;height:16px;flex:none;color:var(--pc,var(--acc));transition:color .35s}
+#fsdPill span{overflow:hidden;text-overflow:ellipsis}
+#fsdPill.s0{--pc:var(--acc)}#fsdPill.s1{--pc:#e8a33d}#fsdPill.s2{--pc:#ee7a3b}#fsdPill.s3{--pc:#e8454b}
+#fsdPill.s3{animation:fsdNudge 1.6s ease-in-out infinite}
+@keyframes fsdNudge{0%,100%{box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px rgba(232,69,75,.45)}50%{box-shadow:0 1px 10px rgba(232,69,75,.35),inset 0 0 0 1.5px rgba(232,69,75,.9)}}
+.apI{position:relative}
+.apI.on.warn{color:#e8a33d}.apI.on.take{color:#e8454b}.apI.na{opacity:.45;color:var(--sub)}
+.apI.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--acc);opacity:0;animation:apPulse .9s ease-out 1}
+@keyframes apPulse{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+#thr{position:relative}#brkF{position:absolute;right:0;top:0;bottom:0;width:0;background:#e8454b;border-radius:2px}
 #spdBlk{position:absolute;left:18px;top:76px;z-index:3}
 #setBox{position:absolute;right:18px;top:80px;z-index:3}
 #tesla.park #chips{left:230px;top:84px;transform:translateX(-50%);justify-content:center;width:360px}
@@ -445,7 +463,8 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   </div>
 
   <!-- drive: speed, set speed, chips, dials -->
-  <div id="spdBlk" class="dr"><div id="spd">0</div><div id="unit" data-act="unit" title="Tap to switch km/h ⇄ mph">KM/H</div><div id="thr"><div id="thrF"></div></div></div>
+  <div id="spdBlk" class="dr"><div id="spd">0</div><div id="unit" data-act="unit" title="Tap to switch km/h ⇄ mph">KM/H</div><div id="thr"><div id="thrF"></div><div id="brkF"></div></div></div>
+  <div id="fsdPill" class="dr" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span id="fsdTxt"></span></div>
   <div id="setBox" class="dr"><div id="chips2">
     <span id="chipCruise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l4.6-4.6"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="cruiseNum">100</b><small>CRUISE</small></span>
     <span id="chipMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l5.2-2.6"/><path d="M19.6 7.2 17.4 9"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="maxNum">100</b><small>MAX</small></span></div></div>
@@ -573,7 +592,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <h4>Body color</h4>
     <div class="sw" id="bodySw"></div>
     <h4>Roof &amp; trim</h4>
-    <div class="sw" id="roofSw"></div>
+    <div class="seg" id="roofSeg"><button data-r="body">Match body</button><button data-r="black">Black</button></div>
     <h4>Underglow</h4>
     <label class="chk"><input type="checkbox" id="glowOn"> Neon underglow</label>
     <div class="kbRow"><span>Glow color</span><input type="color" id="glowCol" value="#5ff2ff"></div>
@@ -647,6 +666,11 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   <button class="btn" id="camBtn">Camera: Chase</button>
   <label class="chk"><input type="checkbox" id="shadows" checked> Shadows</label>
   <button class="btn" id="resetBtn">Reset car to road</button>
+
+  <h3>Interface theme</h3>
+  <div class="seg" id="themeSeg">
+    <button data-th="dark">Dark</button><button data-th="auto">Auto</button><button data-th="light">Light</button>
+  </div>
 
   <h3>Units</h3>
   <div class="seg" id="unitSeg">
@@ -1934,7 +1958,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const R={m:m,g:g,pos:pos,col:col};ribbons.push(R);return R;
     }
     const rRoad=ribbon(M_ROAD,1),rEdgeL=ribbon(M_LINE,2),rEdgeR=ribbon(M_LINE,2),rCen=ribbon(M_LINE,2),
-          rRailL=ribbon(M_RAIL,3),rRailR=ribbon(M_RAIL,3),rPathL=ribbon(M_PATH,4),rPathR=ribbon(M_PATH,4);
+          rRailL=ribbon(M_RAIL,3),rRailR=ribbon(M_RAIL,3),rPathL=ribbon(M_PATH,4),rPathR=ribbon(M_PATH,4),rPathC=ribbon(M_PATH,3);
     function quadAt(R,i,a,b,c,d,y0,y1){ // a,b at y0 ; c,d at y1 (a-b-c-d going round)
       const p=R.pos,o=i*18;
       p[o]=a[0];p[o+1]=y0;p[o+2]=a[1];p[o+3]=b[0];p[o+4]=y0;p[o+5]=b[1];p[o+6]=c[0];p[o+7]=y1;p[o+8]=c[1];
@@ -1977,7 +2001,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       at(A,j,d1);at(B,j,d2);at(C,j+1,d2);at(D,j+1,d1);quadAt(R,i,A,B,C,D,y+LY[j],y+LY[j+1]);
     }
     // v7.5: clipped strip - a band between two fixed distances ahead of the car (clip interpolated inside the segment), so the FSD lines have a steady start and end and never pop segment by segment
-    function bandClip(R,i,j,d1,d2,y,zs,ze){
+    function bandClip(R,i,j,d1,d2,y,zs,ze,am){
       const z0=LZ[j],z1=LZ[j+1];if(Math.max(z0,z1)<=zs||Math.min(z0,z1)>=ze||Math.abs(z1-z0)<1e-5){NIL(R,i);return;}
       let t0=clamp((zs-z0)/(z1-z0),0,1),t1=clamp((ze-z0)/(z1-z0),0,1);if(t0>t1){const t=t0;t0=t1;t1=t;}
       const ax=LX[j]+NX[j]*d1,az=LZ[j]+NZ[j]*d1,bx=LX[j]+NX[j]*d2,bz=LZ[j]+NZ[j]*d2,cx=LX[j+1]+NX[j+1]*d2,cz=LZ[j+1]+NZ[j+1]*d2,dx=LX[j+1]+NX[j+1]*d1,dz=LZ[j+1]+NZ[j+1]*d1;
@@ -1985,7 +2009,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       C[0]=bx+(cx-bx)*t1;C[1]=bz+(cz-bz)*t1;D[0]=ax+(dx-ax)*t1;D[1]=az+(dz-az)*t1;
       quadAt(R,i,A,B,C,D,y+LY[j]+(LY[j+1]-LY[j])*t0,y+LY[j]+(LY[j+1]-LY[j])*t1);
       const al=z=>z<0?Math.pow(clamp(1+z/PATH_BACK,0,1),1.3):clamp((PATH_LEN-z)/25,0,1),q=R.col,o=i*24,zz=[A[1],B[1],C[1],A[1],C[1],D[1]];
-      for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k]);
+      for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k])*(am||1);
     }
     function wall(R,i,j,d,h){at(A,j,d);at(B,j+1,d);const p=R.pos,o=i*18,y0=LY[j],y1=LY[j+1];
       p[o]=A[0];p[o+1]=y0;p[o+2]=A[1];p[o+3]=B[0];p[o+4]=y1;p[o+5]=B[1];p[o+6]=B[0];p[o+7]=y1+h;p[o+8]=B[1];
@@ -2032,8 +2056,9 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
         band(rEdgeL,j,j,-3.38,-3.2,0.03);band(rEdgeR,j,j,3.2,3.38,0.03);
         if((gi&3)<2)band(rCen,j,j,-0.07,0.07,0.03);else NIL(rCen,j);
         if(railOn(gi&~1)){wall(rRailL,j,j,-PD,0.55);wall(rRailR,j,j,PD,0.55);}else{NIL(rRailL,j);NIL(rRailR,j);}
-        if(pathOn&&j<NS-1){bandClip(rPathL,j,j,lc-1.4,lc-1.12,0.05,-PATH_BACK,PATH_LEN);bandClip(rPathR,j,j,lc+1.12,lc+1.4,0.05,-PATH_BACK,PATH_LEN);}
-        else{NIL(rPathL,j);NIL(rPathR,j);}
+        if(pathOn&&j<NS-1){bandClip(rPathL,j,j,lc-1.4,lc-1.12,0.05,-PATH_BACK,PATH_LEN);bandClip(rPathR,j,j,lc+1.12,lc+1.4,0.05,-PATH_BACK,PATH_LEN);
+          if(auto)bandClip(rPathC,j,j,lc-1.12,lc+1.12,0.045,0,PATH_LEN*0.8,0.22);else NIL(rPathC,j);}   // soft translucent fill between the path lines
+        else{NIL(rPathL,j);NIL(rPathR,j);NIL(rPathC,j);}
       }
       for(const R of ribbons){R.g.attributes.position.needsUpdate=true;if(R.col)R.g.attributes.color.needsUpdate=true;}
       updateGround(i0);
@@ -2207,6 +2232,8 @@ window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
    ===================================================================== */
 let chillOn=false,manualGears=false,selGear='P';const CHILL_MAX=20*0.44704;   // CHILL top speed: 20 mph
 let auto=false,camMode=0,tod=15.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=false,cruiseSet=100,cruiseI=0,maxOn=true,maxKmh=100,time=0;
+const FSD={msg:'',sev:0,msgT:-9,mw:'',mwT:0,sw:0,flash:'',flashSev:0,flashT:-9};   // v7.9.1: status shown in the FSD pill (same fields as v8.0)
+function fsdFlash(t,sev){FSD.flash=t;FSD.flashSev=sev;FSD.flashT=time;}
 const camNames=['CHASE','HOOD','INTERIOR','DRONE'];
 const $=id=>document.getElementById(id);
 let useMph=false;try{useMph=localStorage.getItem('slowroads.unit')==='mph';}catch(e){}
@@ -2222,11 +2249,12 @@ function setSignal(n,silent){
   sig=n;sigPeak=0;sigT0=time;sigPrev=false;
   if(!silent)toast(n===1?'Left turn signal':n===2?'Right turn signal':'Turn signal off');
 }
-function setAuto(on,silent){
-  if(on&&chillOn){toast('FSD is not available in CHILL');$('auto').checked=false;return;}
+function setAuto(on,silent,why){
+  if(on&&chillOn){toast('FSD is not available in CHILL');fsdFlash('FSD unavailable in CHILL',2);$('auto').checked=false;return;}
   if(!on&&auto&&manualGears)syncSelGear();
   if(on!==auto){if(on)playApOn();else playApOff();}
-  if(on&&!auto){AP.st=car.steer;AP.dec=0;AP.thr=0;AP.braking=false;}
+  if(on&&!auto){AP.msg='';AP.st=car.steer;AP.dec=0;AP.thr=0;AP.braking=false;FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash('FSD engaged',0);}
+  if(!on&&auto){FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash(why?'FSD disengaged \u00b7 '+why:'FSD disengaged',why?1:0);}
   auto=on;$('auto').checked=on;$('chipAuto').classList.toggle('on',on);$('maxBox').classList.toggle('dis',!on);
   if(!silent)toast(on?'FSD on':'FSD off');
 }
@@ -2412,10 +2440,10 @@ $('carBtn').onclick=toggleCar;
 
 /* ---- car customization (saved in localStorage) ---- */
 const SW=['#d8432f','#ff8a2a','#f2c230','#4cc46a','#16b5a6','#2f7bff','#7a5cff','#e24fb1','#f2f2ee','#2a2e35'];
-const CDEF={body:'#d8432f',roof:'#e8e4da',glowOn:false,glow:'#5ff2ff',veh:'car',pt:'gas'};
+const CDEF={body:'#d8432f',roof:'body',glowOn:false,glow:'#5ff2ff',veh:'car',pt:'gas'};
 const cust=Object.assign({},CDEF);
 try{const s=JSON.parse(localStorage.getItem('slowroads.car')||'null');if(s)Object.assign(cust,s);}catch(e){}
-if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
+if(cust.roof!=='black')cust.roof='body';if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
 const vehLabel=()=>VEH[cust.veh].name+' \u00b7 '+(cust.pt==='ev'?'Electric':'Gas');
 let shownVeh=null,shownPt=null,dashDirty=true;
 function applyVehicle(){
@@ -2434,9 +2462,10 @@ function applyVehicle(){
   dashDirty=true;
 }
 function applyCust(save){
-  car.bodyMat.color.set(cust.body);car.roofMat.color.set(cust.roof);
+  car.bodyMat.color.set(cust.body);car.roofMat.color.set(cust.roof==='black'?'#111315':cust.body);
   car.glow.visible=!!cust.glowOn;car.glow.material.color.set(cust.glow);
-  ['body','roof'].forEach(k=>{
+  document.querySelectorAll('#roofSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===cust.roof));
+  ['body'].forEach(k=>{
     document.querySelectorAll('#'+k+'Sw button').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===String(cust[k]).toLowerCase()));
     $(k+'Col').value=cust[k];
   });
@@ -2446,7 +2475,8 @@ function applyCust(save){
   applyVehicle();vizApply();
   if(save){try{localStorage.setItem('slowroads.car',JSON.stringify(cust));}catch(e){}}
 }
-['body','roof'].forEach(k=>{
+document.querySelectorAll('#roofSeg button').forEach(b=>b.onclick=()=>{cust.roof=b.dataset.r;applyCust(true);});
+['body'].forEach(k=>{
   const box=$(k+'Sw');
   SW.forEach(c=>{
     const b=document.createElement('button');b.dataset.c=c;b.title=c;b.style.setProperty('--c',c);
@@ -2538,7 +2568,7 @@ function resetCar(){
      same gains work at 20 or 250 km/h (no weaving at speed, no lazy turn-in when slow)
    - the speed profile looks ~250 m ahead and brakes early enough to take every bend inside the grip limit */
 const LANE_C=1.64,FSD_MAX=100*1.609344/3.6;   // v7.5: FSD speed ceiling, 100 mph in m/s
-const AP={sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
+const AP={msg:'',sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
 function apLanePt(u){            // point on the lane centre line at fractional point index u
   const i=Math.floor(u),f=u-i,p=pts[i],q=pts[i+1],h=lerp(p.h,q.h,f);
   return {x:lerp(p.x,q.x,f)-Math.cos(h)*LANE_C,z:lerp(p.z,q.z,f)+Math.sin(h)*LANE_C};
@@ -2626,6 +2656,7 @@ function autopilot(dt){
   let cmd=-Math.atan(kappa*VC.wb)/ms;
   cmd=clamp(cmd,-1,1);
   AP.st+=(cmd-AP.st)*(1-Math.exp(-dt*12));                              // soften tiny jitters
+  AP.msg=AP.braking?'Slowing for curve':(Math.abs(gg.d)>3.4?'Returning to road':(Math.abs(xte)>1.2?'Returning to lane':''));   // status text only (display)
   // --- speed (v6.8): look ahead, brake only as hard as the next bend really needs, ease in and out
   const aBrkMax=VC.brake*(tune.brake/100)*(1-0.3*wetFactor()),aLat=1.0*VC.lat*(car.gripMul||1);   // v7.1: keep a wider grip margin in bends
   let cap=maxOn?maxKmh/3.6:FSD_MAX;
@@ -2685,7 +2716,7 @@ function autopilot(dt){
     // v7.2.1: while turning around the whole road width is usable (either lane); success = pointing along the road, not at the lane centre
     const hrA=lerp(pts[gg.i].h,pts[gg.i+1].h,gg.t),alRoad=()=>wrapPi(hrA-car.h);
     if(AP.mv){
-      AP.legT+=dt;
+      AP.legT+=dt;AP.msg='Turning around';
       const al=alRoad(),gF=Math.min(clr,edgeGap(1.2)),gR=Math.min(clrB,edgeGap(-1.2));
       const sp=Math.abs(car.vf);
       if(AP.Lp>0?apEnv().aligned(car.x,car.z,car.h):(Math.abs(al)<0.6&&clr>8&&edgeGap(6)>0.8&&edgeGap(12)>0.5&&(sp<9||AP.mv>0)||(AP.mv>0&&Math.abs(al)<1.0&&gF>4&&clr>6&&edgeGap(4)>0.6))||AP.mvN>30){AP.mv=0;AP.hold=1.0;AP.mvN=0;AP.mvStop=false;}
@@ -2720,7 +2751,7 @@ function autopilot(dt){
     const wrongWay=Math.abs(alRoad())>1.9||Math.abs(wrapPi(Math.atan2(T.x-car.x,T.z-car.z)-car.h))>2.0;
     if(wrongWay&&!AP.hold&&v>=0.8){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
     if(clr<stopD&&v>0.5&&!(clr>stopD*0.9&&brk>0.9)){const k=clamp((stopD-clr)/Math.max(stopD*0.6,1),0.35,1);
-      thr=0;brk=Math.max(brk,k);AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*k*0.6);}
+      thr=0;brk=Math.max(brk,k);AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*k*0.6);AP.msg='Slowing for obstacle';}
     if(railOn(gg.i&~1)){
       if(rvo>0.3&&rgap/rvo<0.9&&rgap<3){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
       railBlk=rgap<0.45&&v<2.5;
@@ -2914,7 +2945,7 @@ function updateCar(dt){
   car.gripMul=Math.max(0.4,1-0.33*wetK);              // wet asphalt: less lateral grip
   const brakeMul=(tune.brake/100)*(1-0.36*wetK);          // ...and longer braking distances
   const kUp=keys.w,kDn=keys.s,kL=keys.a,kR=keys.d,hb=!!keys.space;
-  if((kL||kR||kUp||kDn)&&auto)setAuto(false);   // v7.3: gas / brake / steering hands control back
+  if((kL||kR||kUp||kDn)&&auto)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
   let thr=kUp?1:0,brk=kDn?1:0,st=(kR?1:0)-(kL?1:0);
   if(auto){const a=autopilot(dt);thr=a.thr;brk=a.brk;st=a.st;}
   else if(cruiseOn){
@@ -2930,7 +2961,8 @@ function updateCar(dt){
       else if(s){if(car.vf<-0.5)thr=1;else if(car.vf>0.8)brk=1;}
     }else{
       if(g==='P'||g==='N'){if(thr>0)hintGear('In '+g+': select D to drive');thr=0;}
-      if(brk>0&&car.vf<=0.8){brk=0;if(car.vf<-0.5)thr=1;else if(g==='D')hintGear('Select R to reverse');}
+      if(!(brk>0&&car.vf<=0.8)||g!=='D')car.revHinted=false;
+      if(brk>0&&car.vf<=0.8){brk=0;if(car.vf<-0.5)thr=1;else if(g==='D'&&!car.revHinted){car.revHinted=true;toast('Select R to reverse');}}
     }
     if(g==='P'){thr=0;brk=0;}
     // v7.8: no surprise acceleration after a shift. Real braking (pedal against the motion) always works;
@@ -2945,7 +2977,7 @@ function updateCar(dt){
       if(car.vf>=-0.5)thr*=k;if(car.vf<=0.8)brk*=k;
     }
   }else{car.gearLatch=false;car.gearRamp=1;}
-  car.thr=thr;
+  car.thr=thr;car.brk=brk;
   car.brakeOn=!!kDn||hb||(!manR&&brk>0&&car.vf>-0.3);   // brake lights: whenever the back pedal is held, in any gear
   car.drift+=clamp(((hb&&Math.abs(car.vf)>6&&!car.air)?1:0)-car.drift,-dt*1.8,dt*1.9);   // v7.8: slower, symmetric blend into / out of the drift
   const dK=car.drift*car.drift*(3-2*car.drift);   // smoothstep so grip eases away instead of falling off a cliff   // v7.6: handbrake drift amount
@@ -3628,7 +3660,12 @@ function drawMap(dt){
 }
 
 /* ---------------- HUD state + helpers ---------------- */
-let hudT=0,dSpd=0,dRpm=0.11,dThr=0,dReg=0,dPw=0,parkT=0,scrMode='park',energy=90,tripT=0,tripM=0,hudForce=true,darkUI=false,navT=0;
+let hudT=0,dSpd=0,dRpm=0.11,dThr=0,dReg=0,dPw=0,parkT=0,scrMode='park',energy=90,tripT=0,tripM=0,hudForce=true,darkUI=false,navT=0,apKey='',pillTxt='',pillKey='';
+let themeMode='auto';try{const t=localStorage.getItem('slowroads.theme');if(t==='auto'||t==='light'||t==='dark')themeMode=t;}catch(e){}   // v7.9.1: Auto (follows the time of day) is the default
+let dBrk=0;
+function syncThemeSeg(){document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===themeMode));}
+function setTheme(m){themeMode=m;try{localStorage.setItem('slowroads.theme',m);}catch(e){}syncThemeSeg();hudForce=true;toast('Theme: '+m);}
+document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.th)));syncThemeSeg();
 const clim={l:22,r:22};
 const R_=id=>$(id);
 const mediaTitle=document.querySelectorAll('.mTitle'),mediaSub=document.querySelectorAll('.mSub'),mediaScene=document.querySelectorAll('.mScene'),mediaProg=document.querySelectorAll('.mProg'),mediaPlay=document.querySelectorAll('.mPlay');
@@ -3686,7 +3723,7 @@ function updateHUD(dt){
   let tr;
   if(PW.isEV)tr=car.thr*(0.3+0.7*(1-clamp(v/PW.V,0,1)));
   else{const rpm=gasRpm(v);tr=(0.9+rpm*5.6+car.thr*rpm*0.9+car.thr*0.3)/8;}
-  dSpd+=(kmh-dSpd)*Math.min(1,dt*10);dRpm+=(tr-dRpm)*Math.min(1,dt*9);dThr+=(car.thr-dThr)*Math.min(1,dt*8);
+  dSpd+=(kmh-dSpd)*Math.min(1,dt*10);dRpm+=(tr-dRpm)*Math.min(1,dt*9);dThr+=(car.thr-dThr)*Math.min(1,dt*8);dBrk+=((car.brk||0)-dBrk)*Math.min(1,dt*10);
   dReg+=(car.regenF-dReg)*Math.min(1,dt*8);dPw+=(car.pwrF-dPw)*Math.min(1,dt*8);
   const rev=car.vf<-0.5,stopped=kmh<1.5&&car.thr===0&&!rev;
   // park / drive screen
@@ -3696,7 +3733,7 @@ function updateHUD(dt){
   if(started){tripT+=dt;tripM+=v*dt;}
   energy=clamp(energy-dt*(v*0.00012+car.thr*0.002)+(PW.isEV?car.regenF*0.003*dt:0),5,100);
   // theme follows the time of day
-  if(!darkUI&&nightK>0.62)darkUI=true;else if(darkUI&&nightK<0.4)darkUI=false;
+  if(themeMode==='auto'){if(!darkUI&&nightK>0.62)darkUI=true;else if(darkUI&&nightK<0.4)darkUI=false;}else darkUI=themeMode==='dark';
   if(darkUI!==VZ.dark){VZ.setTheme(darkUI);$('tesla').classList.toggle('dark',darkUI);}
   // dials
   if(GE.tach){setGauge(GE.spd,dSpd*UF/GE.spdMax);setGauge(GE.tach,dRpm);GE.tach.prog.classList.toggle('redline',dRpm>(PW.isEV?0.8:0.75));}
@@ -3726,7 +3763,6 @@ function updateHUD(dt){
   ['P','R','N','D'].forEach(x=>$('g'+x).classList.toggle('on',x===gl));$('gC').classList.toggle('on',chillOn);
   $('gearV').textContent=man?(selGear==='D'&&!PW.isEV?String(car.gear+1):selGear):(rev?'R':(PW.isEV?(stopped?'P':'D'):(stopped?'N':String(car.gear+1))));
   $('gearBox').style.display=PW.isEV?'none':'';
-  $('tsApI').classList.toggle('on',auto);$('tsApI').classList.toggle('tacc',!auto&&cruiseOn);
   $('navAp').classList.toggle('on',auto);
   $('chipAuto').classList.toggle('on',auto);
   $('chipPwr').style.display=PW.isEV?'none':'';$('regen').classList.toggle('hidden',!PW.isEV);
@@ -3738,7 +3774,24 @@ function updateHUD(dt){
   if(mc){mc.style.display=cruiseOn?'':'none';mx.style.display=maxAct?'':'none';
     mc.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(cruiseSet*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');
     mx.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(maxKmh*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');}
-  $('thrF').style.width=(dThr*100).toFixed(0)+'%';
+  {  // v7.9.1 (from v8.0): FSD indicator: blue = active, amber = working on it, red = needs the driver, grey = unavailable. Pill: only when there is something to say.
+    // status text from the 7.9 autopilot, debounced so it never flickers (a notice must hold 0.35 s to appear and 1.3 s apart)
+    {const m=auto?(AP.msg||''):'',sv=/obstacle/i.test(m)?2:/road|lane|turning/i.test(m)?1:0;
+      if(m!==FSD.mw){FSD.mw=m;FSD.mwT=0;FSD.sw=sv;}else FSD.mwT+=dt;
+      if(FSD.mw!==FSD.msg&&FSD.mwT>(FSD.mw?0.35:1.2)&&time-FSD.msgT>1.3){FSD.msg=FSD.mw;FSD.sev=FSD.sw;FSD.msgT=time;}
+      if(!auto)FSD.msg='';}
+    const ap=$('tsApI'),sv=auto?FSD.sev:0,key=(auto?'on':'')+(auto&&sv>=3?' take':auto&&sv>=1?' warn':'')+(!auto&&cruiseOn?' tacc':'')+(chillOn?' na':'');
+    if(key!==apKey){const was=apKey.indexOf('on')>=0;apKey=key;ap.classList.remove('on','warn','take','tacc','na');key.split(' ').forEach(c=>c&&ap.classList.add(c));
+      if(auto&&!was){ap.classList.remove('pulse');void ap.offsetWidth;ap.classList.add('pulse');}}   // the little pop when FSD engages
+    let txt='',cls=0;
+    if(FSD.flash&&time-FSD.flashT<2.2){txt=FSD.flash;cls=FSD.flashSev;}
+    else if(auto&&FSD.msg&&(FSD.sev>=2||time-FSD.msgT<6)){txt=FSD.msg;cls=FSD.sev;}   // calm notices fade after 6 s, warnings stay
+    else if(!auto&&cruiseOn){txt='Cruise control';cls=0;}
+    const pill=$('fsdPill');
+    if(txt){if(txt!==pillTxt){pillTxt=txt;$('fsdTxt').textContent=txt;}if(cls!==pillKey){pillKey=cls;pill.classList.remove('s0','s1','s2','s3');pill.classList.add('s'+cls);}pill.classList.add('show');}
+    else pill.classList.remove('show');
+  }
+  $('thrF').style.width=(dThr*100).toFixed(0)+'%';$('brkF').style.width=(dBrk*100).toFixed(0)+'%';
   $('vig').style.opacity=(0.3+Math.min(kmh/180,1)*0.5).toFixed(2);
   $('lsLow').classList.toggle('on',lightsEff);$('lsAuto').classList.toggle('on',autoLights);$('lsHigh').classList.toggle('on',highBeam&&lightsEff);
   $('lsBelt').classList.toggle('on',beltOn);$('beltDr').classList.toggle('on',beltOn);
