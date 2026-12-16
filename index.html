@@ -1477,7 +1477,7 @@ function wetFactor(){return clamp(wetAmt*(1+0.25*stormAmt),0,1.25);}
    ===================================================================== */
 /* ---- vehicle specs: handling, camera framing, and a gas + electric powertrain each ---- */
 const VEH={
-  car:{name:'Car',cl:2.05,cw:0.95,wr:0.36,wb:2.6,hl:1.4,hw:0.9,steerMax:0.5,sd:0.012,steerRate:1,steerVis:2.2,grip:1,lat:3.2,
+  car:{name:'Car',cl:2.4,cw:1.0,wr:0.42,wb:2.9,hl:1.45,hw:0.98,steerMax:0.5,sd:0.012,steerRate:1,steerVis:2.2,grip:1,lat:3.2,
     roll:0.35,dk:0.0011,brake:22,rev:5,rollK:0.006,pitchK:0.008,camD:0,camH:0,lookY:0,eye:[0,1.28,0.15],wind:1,tyre:1,
     tach:{gas:{max:8,major:1,minor:0.5,redFrom:6,label:'RPM x1000'},ev:{max:160,major:40,minor:20,redFrom:130,label:'POWER kW'}},
     gas:{A:11,V:50,gears:[12,22,32,42,52],shift:0.16,eb:0.7,
@@ -1602,8 +1602,8 @@ const IN={
   glove:new THREE.MeshLambertMaterial({color:0x1d2025})
 };
 const INT={
-  car:{eye:[0.38,1.33,-0.42],hw:0.74,roofY:1.52,rl:2.0,rz:-0.15,rrl:1.45,rrz:-0.425,hdZ:0.3,pnY:0.93,pnH:0.38,apY:1.27,apH:0.6,apZ:0.62,floorY:0.885,
-    dashY:0.95,dashH:0.18,dashD:0.5,dashZ:0.5,wx:0.38,wy:1.04,wz:0.22,R:0.17,tilt:0.45,lock:2.1,sh:[0.22,1.1,-0.75]},
+  car:{eye:[0.38,1.48,-0.42],hw:0.78,roofY:1.72,rl:2.25,rz:-0.05,rrl:2.4,rrz:-0.1,hdZ:0.3,pnY:1.12,pnH:0.54,apY:1.42,apH:0.58,apZ:0.72,floorY:0.885,
+    dashY:0.98,dashH:0.18,dashD:0.5,dashZ:0.55,wx:0.38,wy:1.08,wz:0.22,R:0.17,tilt:0.45,lock:2.1,sh:[0.22,1.13,-0.75]},
   truck:{eye:[0.55,2.4,2.05],hw:1.05,roofY:2.66,rl:2.0,rz:2.5,pnY:2.2,pnH:0.5,apY:2.4,apH:0.6,apZ:3.42,floorY:1.96,
     dashY:2.04,dashH:0.16,dashD:0.5,dashZ:3.3,wx:0.55,wy:2.14,wz:2.8,R:0.24,tilt:0.8,lock:2.8,sh:[0.22,2.1,2.0]},
   moto:{eye:[0,1.6,-0.28],grip:[0.3,0.74,-0.2],sh:[0.22,1.34,-0.36]}
@@ -1714,41 +1714,90 @@ function mpipe(parent,r,len,mat,x,y,z,rx){
 
 function buildCarModel(){
   const M=newModel([1,1]),g=M.group;
-  // v7.5: the body is no longer one solid block - the front section is an open engine / frunk bay (floor, two fenders, firewall, nose panel)
-  mboxR(g,1.8,0.5,1.9,SH.body,0,0.62,-0.2,0.17);mboxR(g,0.2,0.5,0.9,SH.body,-0.8,0.62,-1.6,0.12);mboxR(g,0.2,0.5,0.9,SH.body,0.8,0.62,-1.6,0.12);mboxR(g,1.8,0.5,0.12,SH.body,0,0.62,-1.99,0.1);                      // cabin + rear body, up to the firewall at z = 0.75
-  mboxR(g,0.2,0.5,1.3,SH.body,-0.8,0.62,1.4,0.12);mboxR(g,0.2,0.5,1.3,SH.body,0.8,0.62,1.4,0.12);   // front fenders (bay walls)
-  mboxR(g,1.8,0.5,0.12,SH.body,0,0.62,1.99,0.1);                       // nose panel
-  mbox(g,1.4,0.1,1.2,SH.dark,0,0.42,1.4);                              // bay floor (top at y = 0.47)
-  mboxR(g,1.84,0.2,4.14,SH.dark,0,0.4,0,0.08);
-  mboxR(M.cabin,1.5,0.5,1.9,SH.glass,0,1.12,-0.2,0.16);
-  mboxR(M.cabin,1.56,0.06,1.96,SH.roof,0,1.4,-0.2,0.03);
-  g.add(M.cabin);
-  mboxR(g,1.84,0.2,0.3,SH.dark,0,0.52,2.0,0.08);mboxR(g,1.84,0.2,0.3,SH.dark,0,0.52,-2.0,0.08);
-  // frunk (bonnet) + trunk lid, each with a dark cavity underneath that shows when it is open
-  mbox(g,1.4,0.02,0.75,IN.lining,0,0.51,-1.6);mbox(g,1.4,0.3,0.03,IN.lining,0,0.66,-1.12);mpipe(g,0.3,0.12,SH.dark,0.3,0.58,-1.6);mpipe(g,0.17,0.13,SH.chrome,0.3,0.585,-1.6);mbox(g,0.5,0.24,0.38,SH.roof,-0.38,0.64,-1.55);mbox(g,0.5,0.03,0.04,SH.chrome,-0.38,0.77,-1.55);
-  mboxR(mhinge(M,'frunk',g,0,0.87,0.75,-1.0),1.8,0.05,1.3,SH.body,0,0.025,0.65,0.17);
-  mboxR(mhinge(M,'trunk',g,0,0.87,-1.15,1.0),1.8,0.05,0.9,SH.body,0,0.025,-0.45,0.17);
-  [[-0.95,1.3,true],[0.95,1.3,true],[-0.95,-1.3,false],[0.95,-1.3,false]].forEach(w=>mwheel(M,g,w[0],w[1],0.36,0.28,w[2]));
-  mlights(M,[-0.62,0.62],0.7,2.07,[0.4,0.14],0.7,-2.07,[0.4,0.12]);
-  // gas: twin exhaust tips   |   electric: a glowing ring that runs down both sides and across the nose and tail
-  [-0.5,0.5].forEach(x=>M.gasParts.push(mpipe(g,0.055,0.26,SH.chrome,x,0.3,-2.1,true)));
-  { // v7.5 gas engine: lives in the bay under the bonnet at all times (hidden by the closed lid, exposed when the frunk opens)
-    const E=new THREE.Group();g.add(E);M.eng=E;E.visible=true;M.gasParts.push(E);
-    mbox(E,0.72,0.24,0.56,SH.dark,0,0.62,1.3);                        // block
-    mbox(E,0.68,0.06,0.52,SH.roof,0,0.77,1.3);                        // head cover
-    [-0.25,-0.085,0.085,0.25].forEach(x=>mbox(E,0.06,0.04,0.46,SH.chrome,x,0.81,1.3));   // coil / plug caps
-    mbox(E,0.3,0.14,0.36,SH.chrome,0.0,0.62,1.68);                    // intake / airbox
-    mbox(E,0.9,0.38,0.05,SH.dark,0,0.66,1.86);                        // radiator
-    mbox(E,0.26,0.18,0.2,SH.roof,-0.52,0.58,1.12);                    // battery
-    mbox(E,0.14,0.14,0.14,SH.chrome,0.52,0.6,1.1);                    // coolant reservoir
-    mbox(E,0.7,0.05,0.05,SH.roof,0,0.56,1.0);                         // belt drive
-    mpipe(E,0.08,0.06,SH.chrome,0.28,0.6,1.02,true);mpipe(E,0.06,0.06,SH.chrome,-0.2,0.6,1.02,true);   // pulleys
-    mpipe(E,0.04,0.62,SH.chrome,0.38,0.54,1.32,true);mpipe(E,0.04,0.62,SH.chrome,-0.38,0.54,1.32,true); // hoses / manifold runners
-    mbox(E,0.04,0.07,0.04,SH.chrome,0.26,0.83,1.1);                   // oil cap
+  const sections=[
+    [2.4,0.62,0.47,0.78],[2.25,0.84,0.45,0.88],[1.9,0.94,0.44,0.99],
+    [1.35,0.98,0.44,1.04],[0.8,0.98,0.44,1.08],[0,0.98,0.44,1.08],
+    [-0.8,0.96,0.44,1.05],[-1.45,0.94,0.44,1.0],[-1.95,0.86,0.45,0.91],
+    [-2.3,0.68,0.47,0.78],[-2.4,0.45,0.5,0.65]
+  ];
+  const outline=[[0,0],[0.78,0],[1,0.13],[1,0.62],[0.82,0.91],[0,1],[-0.82,0.91],[-1,0.62],[-1,0.13],[-0.78,0]];
+  const positions=[],indices=[],n=outline.length;
+  sections.forEach(([z,w,bottom,top])=>outline.forEach(([x,y])=>positions.push(x*w,bottom+(top-bottom)*y,z)));
+  for(let r=0;r<sections.length-1;r++)for(let i=0;i<n;i++){
+    const a=r*n+i,b=r*n+(i+1)%n,c=(r+1)*n+i,d=(r+1)*n+(i+1)%n;
+    indices.push(a,c,b,b,c,d);
   }
-  [-1,1].forEach(sd=>evBar(M,g,0.02,0.05,4.34,sd*0.93,0.52,0));   // sides, running right out to the corners
-  evBar(M,g,1.88,0.05,0.02,0,0.52,2.16);                           // nose (under the headlights)
-  evBar(M,g,1.88,0.05,0.02,0,0.52,-2.16);                          // tail (under the tail lights)
+  const firstCap=positions.length/3,lastCap=firstCap+1;
+  positions.push(0,0.625,sections[0][0],0,0.575,sections[sections.length-1][0]);
+  for(let i=0;i<n;i++){
+    indices.push(firstCap,(i+1)%n,i);
+    const row=(sections.length-1)*n;indices.push(lastCap,row+i,row+(i+1)%n);
+  }
+  const bodyGeo=new THREE.BufferGeometry();
+  bodyGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  bodyGeo.setIndex(indices);bodyGeo.computeVertexNormals();
+  const shell=new THREE.Mesh(bodyGeo,SH.body);shell.castShadow=true;shell.receiveShadow=true;g.add(shell);
+  mboxR(g,1.82,0.2,4.32,SH.dark,0,0.42,0,0.08);
+
+  const quad=(parent,points,material)=>{
+    const geo=new THREE.BufferGeometry(),verts=new Float32Array(points.flat());
+    geo.setAttribute('position',new THREE.BufferAttribute(verts,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,material);mesh.material.side=THREE.DoubleSide;mesh.castShadow=false;parent.add(mesh);return mesh;
+  };
+  const canopy=new THREE.Group();M.cabin.add(canopy);
+  const glassMat=SH.glass;
+  quad(canopy,[[-0.78,1.03,1.35],[0.78,1.03,1.35],[0.57,1.69,0.45],[-0.57,1.69,0.45]],glassMat);
+  quad(canopy,[[-0.57,1.69,0.45],[0.57,1.69,0.45],[0.6,1.69,-1.15],[-0.6,1.69,-1.15]],glassMat);
+  quad(canopy,[[-0.6,1.69,-1.15],[0.6,1.69,-1.15],[0.74,1.02,-1.9],[-0.74,1.02,-1.9]],glassMat);
+  for(const side of [-1,1]){
+    const x=side*0.89;
+    quad(canopy,[[side*0.8,1.03,1.28],[x,1.14,1.03],[x,1.58,0.5],[side*0.56,1.68,0.43]],glassMat);
+    quad(canopy,[[x,1.14,1.03],[x,1.25,0.2],[x,1.58,0.2],[x,1.58,0.5]],glassMat);
+    quad(canopy,[[x,1.25,0.2],[x,1.25,-0.74],[x,1.58,-0.74],[x,1.58,0.2]],glassMat);
+    quad(canopy,[[x,1.25,-0.74],[x,1.14,-1.45],[x,1.58,-1.16],[x,1.58,-0.74]],glassMat);
+    quad(canopy,[[x,1.14,-1.45],[side*0.76,1.02,-1.9],[side*0.59,1.68,-1.15],[x,1.58,-1.16]],glassMat);
+    for(const z of [0.2,-0.74])mboxR(g,0.035,0.53,0.065,SH.dark,side*0.91,1.39,z,0.02);
+  }
+  g.add(M.cabin);
+  mboxR(M.cabin,1.12,0.045,1.8,SH.glass,0,1.695,-0.35,0.02);
+
+  // Flush fascia, continuous light bars, and the clean grille-free electric nose.
+  mboxR(g,1.4,0.22,0.08,SH.dark,0,0.63,2.22,0.05);
+  mboxR(g,1.68,0.08,0.07,SH.chrome,0,0.58,2.27,0.035);
+  mboxR(g,1.68,0.09,0.07,SH.dark,0,0.7,-2.22,0.035);
+  mboxR(g,1.82,0.09,0.08,SH.dark,0,0.64,0,0.03);
+  [-1,1].forEach(side=>{
+    const x=side*0.965;
+    mboxR(g,0.022,0.035,3.55,SH.chrome,x,0.76,-0.03,0.012);
+    mboxR(g,0.035,0.025,0.48,SH.chrome,side*0.92,0.92,0.38,0.01);
+    mboxR(g,0.03,0.07,0.2,SH.dark,side*0.96,1.1,1.0,0.02);
+    // Falcon-wing door outlines and flush handles.
+    mboxR(g,0.018,0.52,0.025,SH.dark,side*0.965,0.88,-0.88,0.01);
+    mboxR(g,0.018,0.42,0.025,SH.dark,side*0.965,0.86,-1.53,0.01);
+    mboxR(g,0.025,0.035,0.28,SH.chrome,side*0.978,0.86,-0.22,0.012);
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.055,8,48),SH.arch);
+    arch.position.set(side*0.965,0.48,1.45);arch.rotation.y=Math.PI/2;g.add(arch);
+    const rearArch=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.055,8,48),SH.arch);
+    rearArch.position.set(side*0.94,0.48,-1.45);rearArch.rotation.y=Math.PI/2;g.add(rearArch);
+  });
+  // Front and rear glass are separated from the body by a fine metallic trim.
+  mboxR(g,1.28,0.025,0.035,SH.chrome,0,1.04,1.34,0.012);
+  mboxR(g,1.25,0.025,0.035,SH.chrome,0,1.04,-1.9,0.012);
+  // Frunk and rear hatch remain independently operable.
+  mbox(g,1.35,0.02,0.55,IN.lining,0,0.48,1.75);
+  mbox(g,1.35,0.02,0.55,IN.lining,0,0.48,-1.75);
+  mboxR(mhinge(M,'frunk',g,0,0.98,1.13,-0.48),1.6,0.045,0.78,SH.body,0,0,0.55,0.08);
+  mboxR(mhinge(M,'trunk',g,0,1.01,-1.45,0.72),1.58,0.045,0.72,SH.body,0,0,-0.48,0.08);
+  [[-0.98,1.45,true],[0.98,1.45,true],[-0.96,-1.45,false],[0.96,-1.45,false]]
+    .forEach(w=>mwheel(M,g,w[0],w[1],0.42,0.3,w[2]));
+  mlights(M,[-0.56,0.56],0.84,2.2,[0.42,0.1],0.84,-2.12,[0.42,0.1]);
+  // Subtle Tesla-inspired nose badge and rear model lettering.
+  const badge=mboxR(g,0.12,0.14,0.018,SH.chrome,0,0.92,2.285,0.035);
+  badge.rotation.x=-0.12;
+  mboxR(g,0.28,0.035,0.018,SH.chrome,0,0.93,-2.345,0.01);
+  [-1,1].forEach(side=>evBar(M,g,0.018,0.035,4.25,side*0.94,0.5,0));
+  evBar(M,g,1.8,0.04,0.02,0,0.5,2.34);
+  evBar(M,g,1.8,0.04,0.02,0,0.5,-2.34);
   buildCabinInterior(M,INT.car);
   return M;
 }
@@ -1833,7 +1882,7 @@ function buildMotoModel(){
   const gx=gc.getContext('2d'),gr=gx.createRadialGradient(64,64,4,64,64,62);
   gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.45,'rgba(255,255,255,0.45)');gr.addColorStop(1,'rgba(255,255,255,0)');
   gx.fillStyle=gr;gx.fillRect(0,0,128,128);
-  const gm=new THREE.Mesh(new THREE.PlaneGeometry(4.6,7.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),color:0x5ff2ff,transparent:true,
+  const gm=new THREE.Mesh(new THREE.PlaneGeometry(2.8,5.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),color:0x5ff2ff,transparent:true,
     blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
   gm.rotation.x=-Math.PI/2;gm.position.y=0.07;gm.visible=false;gm.renderOrder=3;car.group.add(gm);car.glow=gm;
   {const ao=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.3),new THREE.MeshBasicMaterial({map:CARFX.aoTex,color:0x000000,transparent:true,opacity:0.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));

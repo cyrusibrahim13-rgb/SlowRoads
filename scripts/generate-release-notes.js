@@ -22,7 +22,16 @@ const commits = git(['log', range, '--pretty=format:- %s (%h)']).split('\n').fil
 const commitList = commits.length > 0 ? commits.join('\n') : '- Maintenance release';
 const sha = process.env.GITHUB_SHA || git(['rev-parse', '--short', 'HEAD']);
 
-const notes = `# Slow Roads v${version}\n\nAutomated release for commit ${sha}.\n\n## Changes\n\n${commitList}\n`;
+const websiteUrl = 'https://eshaanvivek-crypto.github.io/SlowRoads/';
+const highlightsByVersion = {
+  '2.5.1': [
+    'Added a Tesla Model X-inspired 3D SUV.',
+    'Published the game as a browser-playable website.'
+  ]
+};
+const highlights = highlightsByVersion[version];
+const highlightSection = highlights ? `## Highlights\n\n${highlights.map((item) => `- ${item}`).join('\n')}\n\n` : '';
+const notes = `# Slow Roads v${version}\n\nAutomated release for commit ${sha}.\n\n${highlightSection}## Website\n\nPlay Slow Roads in your browser: ${websiteUrl}\n\n## Changes\n\n${commitList}\n`;
 fs.mkdirSync(outputDirectory, { recursive: true });
 fs.writeFileSync(outputPath, notes);
 console.log(`Generated ${outputPath}`);

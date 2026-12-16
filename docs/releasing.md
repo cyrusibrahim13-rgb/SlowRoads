@@ -2,6 +2,12 @@
 
 The release workflow runs on pushes to `main`, builds macOS and Windows installers, and updates the `v<version>` GitHub release. The app version comes from `package.json`.
 
+## Website
+
+The static website is published to GitHub Pages at <https://eshaanvivek-crypto.github.io/SlowRoads/> whenever changes are pushed to `main`. Build the site locally with `npm run build:web`; this creates `dist/index.html`. The website uses the same game page and vehicle model as the desktop app.
+
+The website URL is included in generated GitHub release notes.
+
 ## macOS signing
 
 Configure these repository Actions secrets for a trusted macOS release:
