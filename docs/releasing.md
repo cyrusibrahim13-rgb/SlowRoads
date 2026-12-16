@@ -4,9 +4,13 @@ The release workflow runs on pushes to `main`, builds macOS and Windows installe
 
 ## Website
 
-The static website is published to GitHub Pages at <https://eshaanvivek-crypto.github.io/SlowRoads/> whenever changes are pushed to `main`. Build the site locally with `npm run build:web`; this creates `dist/index.html`. The website uses the same game page and vehicle model as the desktop app.
+The static website is published to GitHub Pages at <https://eshaanvivek-crypto.github.io/SlowRoads/> whenever changes are pushed to `main`. Build the site locally with `npm run build:web`; this creates `dist/index.html` and copies the bundled GLB model to `dist/assets/models/`. The website uses the same game page and vehicle model as the desktop app.
 
 The website URL is included in generated GitHub release notes.
+
+## Vehicle model attribution
+
+The Tesla Model X (2020) GLB is supplied by the repository owner and used under their stated educational-use permission. This asset is separate from the application's MIT license; its own license terms govern use and redistribution.
 
 ## macOS signing
 

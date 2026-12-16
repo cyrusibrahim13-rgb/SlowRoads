@@ -174,4 +174,6 @@ jobs:
           files: |
             release-assets/**/*.dmg
             release-assets/**/*.exe
+            assets/models/tesla-model-x-2020.glb
+            assets/models/README.md
             release-notes/v${{ steps.version.outputs.value }}.md

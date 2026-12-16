@@ -24,9 +24,9 @@ const sha = process.env.GITHUB_SHA || git(['rev-parse', '--short', 'HEAD']);
 
 const websiteUrl = 'https://eshaanvivek-crypto.github.io/SlowRoads/';
 const highlightsByVersion = {
-  '2.5.1': [
-    'Added a Tesla Model X-inspired 3D SUV.',
-    'Published the game as a browser-playable website.'
+  '2.5.2': [
+    'Replaced the procedural car with the supplied 2020 Tesla Model X GLB.',
+    'Removed the car frunk, trunk and interior-view controls; model use is educational.'
   ]
 };
 const highlights = highlightsByVersion[version];

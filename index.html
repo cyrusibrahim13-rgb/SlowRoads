@@ -574,7 +574,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="kbTitle"><span>Vehicle</span><kbd>V</kbd></div>
     <h4>Vehicle type</h4>
     <div class="vtypes" id="vtypes">
-      <button data-v="car" title="Car" aria-label="Car">
+      <button data-v="car" title="Tesla Model X" aria-label="Tesla Model X">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3.2l1.7-4.1A2 2 0 0 1 6.5 7.4h11a2 2 0 0 1 1.8 1.3L21 12.8V16a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.8H6.2v.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.2 12.6h17.6"/><circle cx="7.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="16.8" cy="14.2" r=".7" fill="currentColor"/></svg>
       </button>
       <button data-v="truck" title="Truck" aria-label="Truck">
@@ -699,6 +699,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 <div id="loading">GENERATING ROAD…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1477,7 +1478,7 @@ function wetFactor(){return clamp(wetAmt*(1+0.25*stormAmt),0,1.25);}
    ===================================================================== */
 /* ---- vehicle specs: handling, camera framing, and a gas + electric powertrain each ---- */
 const VEH={
-  car:{name:'Car',cl:2.4,cw:1.0,wr:0.42,wb:2.9,hl:1.45,hw:0.98,steerMax:0.5,sd:0.012,steerRate:1,steerVis:2.2,grip:1,lat:3.2,
+  car:{name:'Model X',cl:2.4,cw:1.0,wr:0.42,wb:2.9,hl:1.45,hw:0.98,steerMax:0.5,sd:0.012,steerRate:1,steerVis:2.2,grip:1,lat:3.2,
     roll:0.35,dk:0.0011,brake:22,rev:5,rollK:0.006,pitchK:0.008,camD:0,camH:0,lookY:0,eye:[0,1.28,0.15],wind:1,tyre:1,
     tach:{gas:{max:8,major:1,minor:0.5,redFrom:6,label:'RPM x1000'},ev:{max:160,major:40,minor:20,redFrom:130,label:'POWER kW'}},
     gas:{A:11,V:50,gears:[12,22,32,42,52],shift:0.16,eb:0.7,
@@ -1790,7 +1791,7 @@ function buildCarModel(){
   mboxR(mhinge(M,'trunk',g,0,1.01,-1.45,0.72),1.58,0.045,0.72,SH.body,0,0,-0.48,0.08);
   [[-0.98,1.45,true],[0.98,1.45,true],[-0.96,-1.45,false],[0.96,-1.45,false]]
     .forEach(w=>mwheel(M,g,w[0],w[1],0.42,0.3,w[2]));
-  mlights(M,[-0.56,0.56],0.84,2.2,[0.42,0.1],0.84,-2.12,[0.42,0.1]);
+  mlights(M,[-0.56,0.56],1.05,2.4,[0.42,0.1],1.05,-2.4,[0.42,0.1]);
   // Subtle Tesla-inspired nose badge and rear model lettering.
   const badge=mboxR(g,0.12,0.14,0.018,SH.chrome,0,0.92,2.285,0.035);
   badge.rotation.x=-0.12;
@@ -1923,6 +1924,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     /* ---- vehicles (separate instances, shared materials => same colours / lights) ---- */
     const carG=new THREE.Group();sc.add(carG);
     const models={car:buildCarModel(),truck:buildTruckModel(),moto:buildMotoModel()};
+    VZ.models=models;
     for(const k in models){
       const M=models[k];
       M.spots.forEach(s=>{M.group.remove(s);if(s.target)M.group.remove(s.target);});M.spots.length=0;
@@ -2238,6 +2240,29 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
 function vizApply(){if(VZ.ok)VZ.apply();}
+function loadTeslaModelX(){
+  if(!THREE.GLTFLoader){console.error('Tesla Model X GLB loader is unavailable.');return;}
+  new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
+    let paintMaterial=null;
+    [car.models.car,VZ.models&&VZ.models.car].filter(Boolean).forEach(M=>{
+      const preserved=new Set([...M.heads,...M.tail,...M.rev,...M.sigL,...M.sigR,...M.spots,...M.evParts]);
+      M.spots.forEach(light=>{if(light.target)preserved.add(light.target);});
+      preserved.forEach(object=>M.group.attach(object));
+      M.group.children.forEach(child=>{if(!preserved.has(child))child.visible=false;});
+      const model=gltf.scene.clone(true);model.scale.setScalar(0.95);
+      model.traverse(object=>{
+        if(!object.isMesh)return;
+        object.castShadow=true;object.receiveShadow=true;
+        const materials=Array.isArray(object.material)?object.material:[object.material];
+        const paint=materials.find(material=>material&&material.name==='Paint_Color');
+        if(paint)paintMaterial=paint;
+      });
+      M.group.add(model);M.asset=model;
+    });
+    if(paintMaterial){car.bodyMat=paintMaterial;paintMaterial.color.set(cust.body);}
+    updateViewVis();vizApply();
+  },undefined,error=>console.error('Unable to load Tesla Model X GLB:',error));
+}
 
 /* =====================================================================
    Input
@@ -2334,12 +2359,12 @@ function setGear(g){
   selGear=g;hudForce=true;toast('Gear '+g);
 }
 function updateViewVis(){
-  const inter=camMode===2;
+  const inter=camMode===2&&shownVeh!=='car';
   car.cabin.visible=camMode!==1&&!inter;
   for(const k in car.models)car.models[k].intObjs.forEach(o=>{o.visible=inter&&k===shownVeh;});
 }
 function cycleCam(){
-  camMode=(camMode+1)%4;camState.init=false;
+  camMode=(camMode+1)%4;if(shownVeh==='car'&&camMode===2)camMode=3;camState.init=false;
   $('chipCam').textContent=camNames[camMode];
   $('camBtn').textContent='Camera: '+camNames[camMode][0]+camNames[camMode].slice(1).toLowerCase();
   updateViewVis();
@@ -2499,6 +2524,12 @@ function applyVehicle(){
   if(cust.veh===shownVeh&&cust.pt===shownPt)return;
   const vehChanged=cust.veh!==shownVeh;
   shownVeh=cust.veh;shownPt=cust.pt;
+  $('lblFrunk').style.display=shownVeh==='car'?'none':'';
+  $('lblTrunk').style.display=shownVeh==='car'?'none':'';
+  if(shownVeh==='car'&&camMode===2){
+    camMode=1;camState.init=false;$('chipCam').textContent=camNames[camMode];
+    $('camBtn').textContent='Camera: '+camNames[camMode][0]+camNames[camMode].slice(1).toLowerCase();
+  }
   VC=VEH[shownVeh];PWB=VC[shownPt];PW=tunedPW();
   for(const k in car.models)car.models[k].group.visible=(k===shownVeh);
   const M=car.models[shownVeh];
@@ -2541,6 +2572,7 @@ document.querySelectorAll('#vtypes button').forEach(b=>b.onclick=()=>{if(cust.ve
 document.querySelectorAll('#ptSeg button').forEach(b=>b.onclick=()=>{if(cust.pt===b.dataset.p)return;cust.pt=b.dataset.p;applyCust(true);toast(vehLabel());});
 $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});applyCust(true);toast('Colors reset');};
 applyCust(false);
+loadTeslaModelX();
 function startGame(relax){
   if(started)return;started=true;
   $('start').classList.add('gone');
@@ -3744,7 +3776,7 @@ const ACT={
   cancel:()=>{if(auto||cruiseOn){if(auto)setAuto(false,true);if(cruiseOn)setCruise(false,'FSD & cruise off');else toast('FSD off');}else toast('No active assists');},
   menu:()=>$('panel').classList.toggle('hidden'),search:()=>$('panel').classList.toggle('hidden'),
   cam:()=>cycleCam(),unit:toggleUnit,
-  frunk:()=>{VZ.fT=VZ.fT?0:1;lidLabels();},trunk:()=>{VZ.tT=VZ.tT?0:1;lidLabels();},
+  frunk:()=>{if(shownVeh!=='car'){VZ.fT=VZ.fT?0:1;lidLabels();}},trunk:()=>{if(shownVeh!=='car'){VZ.tT=VZ.tT?0:1;lidLabels();}},
   mute:()=>{const m=$('mute');m.checked=!m.checked;applyVol();toast(m.checked?'Muted':'Sound on');hudForce=true;},
   volup:()=>stepVol(0.1),voldn:()=>stepVol(-0.1),next:()=>stepBiome(1),prev:()=>stepBiome(-1),
   boost:()=>setBoost(!boostOn),queue:()=>toggleKb(),eq:()=>toggleTune(),lights:()=>setHeads(!lightsEff),haz:()=>setHaz(!haz),sigL:()=>setSignal(1),sigR:()=>setSignal(2),autolights:()=>setAutoLights(!autoLights),highbeam:()=>setHighBeam(!highBeam),belt:()=>setBelt(!beltOn),
