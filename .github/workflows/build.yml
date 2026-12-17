@@ -176,4 +176,6 @@ jobs:
             release-assets/**/*.exe
             assets/models/tesla-model-x-2020.glb
             assets/models/README.md
+            assets/vendor/GLTFLoader-r128.js
+            assets/vendor/LICENSE.txt
             release-notes/v${{ steps.version.outputs.value }}.md

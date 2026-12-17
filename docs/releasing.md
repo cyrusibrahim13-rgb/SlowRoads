@@ -4,7 +4,7 @@ The release workflow runs on pushes to `main`, builds macOS and Windows installe
 
 ## Website
 
-The static website is published to GitHub Pages at <https://eshaanvivek-crypto.github.io/SlowRoads/> whenever changes are pushed to `main`. Build the site locally with `npm run build:web`; this creates `dist/index.html` and copies the bundled GLB model to `dist/assets/models/`. The website uses the same game page and vehicle model as the desktop app.
+The static website is published to GitHub Pages at <https://eshaanvivek-crypto.github.io/SlowRoads/> whenever changes are pushed to `main`. Build the site locally with `npm run build:web`; this creates `dist/index.html` and copies the bundled GLB model and GLTF loader to `dist/assets/`. The website uses the same game page and vehicle model as the desktop app.
 
 The website URL is included in generated GitHub release notes.
 

@@ -21,5 +21,15 @@ fs.copyFileSync(
   path.join(__dirname, 'assets', 'models', 'README.md'),
   path.join(modelDirectory, 'README.md')
 );
+const vendorDirectory = path.join(distDirectory, 'assets', 'vendor');
+fs.mkdirSync(vendorDirectory, { recursive: true });
+fs.copyFileSync(
+  path.join(__dirname, 'assets', 'vendor', 'GLTFLoader-r128.js'),
+  path.join(vendorDirectory, 'GLTFLoader-r128.js')
+);
+fs.copyFileSync(
+  path.join(__dirname, 'assets', 'vendor', 'LICENSE.txt'),
+  path.join(vendorDirectory, 'LICENSE.txt')
+);
 
 console.log('Website restored successfully. Existing app icons preserved.');
