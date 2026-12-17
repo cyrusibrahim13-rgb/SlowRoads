@@ -182,7 +182,9 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 #tsBgDrive{position:absolute;left:0;top:0;width:460px;height:400px;background:var(--vbg);opacity:0;transition:opacity .6s}
 #tesla.drive #tsBgPark{opacity:0}#tesla.drive #tsBgDrive{opacity:1}
 #vizCv{position:absolute;left:0;top:0;width:460px;height:400px;pointer-events:auto;touch-action:none;cursor:grab;-webkit-mask-image:linear-gradient(to bottom,transparent 52px,rgba(0,0,0,.55) 110px,#000 175px);mask-image:linear-gradient(to bottom,transparent 52px,rgba(0,0,0,.55) 110px,#000 175px)}
-#vizCv.dragging,#mapCv.dragging{cursor:grabbing}
+#vizCv.dragging{cursor:grabbing}
+#mapCv{cursor:grab}
+#mapCv.dragging{cursor:grabbing}
 /* ---- mode visibility ---- */
 .pk,.dr{transition:opacity .5s,left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1),transform .55s cubic-bezier(.4,0,.2,1)}
 #tesla.drive .pk{opacity:0;pointer-events:none}
@@ -416,7 +418,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c" title="Right-click and drag to orbit the 3D scene; double-click to reset"></canvas>
 <div id="flash"></div>
 
 <div id="hud">
@@ -434,7 +436,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   <div id="tesla" class="park">
  <div class="tsFrame"><div id="tsScreen">
   <div id="tsBgPark"></div><div id="tsBgDrive"></div>
-  <canvas id="vizCv"></canvas><div id="vizWarn"></div><div id="stopTxt">STOP</div>
+  <canvas id="vizCv" title="Drag to orbit the 3D rear view; double-click to reset"></canvas><div id="vizWarn"></div><div id="stopTxt">STOP</div>
 
   <!-- park: car labels, light icons -->
   <div class="plbl pk" id="lblFrunk"><span class="lt" data-act="frunk" title="Open / close the frunk"><small id="frunkAct">Open</small><b>Frunk</b></span></div>
@@ -469,7 +471,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <span id="chipCruise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l4.6-4.6"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="cruiseNum">100</b><small>CRUISE</small></span>
     <span id="chipMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l5.2-2.6"/><path d="M19.6 7.2 17.4 9"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="maxNum">100</b><small>MAX</small></span></div></div>
   <div id="chips">
-    <span id="chipAuto" data-act="ap" title="FSD (F)">FSD</span><span id="chipBoost" data-act="boost" title="Sport boost (Shift)">SPORT</span><span id="chipCam" data-act="cam" title="Camera view (C)">CHASE</span><span id="chipPwr">GAS</span><span id="regen" class="hidden" title="Power / regeneration"><i id="rgReg"></i><i id="rgPwr"></i><u></u><b id="rgThumb"></b></span>
+    <span id="chipAuto" data-act="ap" title="FSD (F)">FSD</span><span id="chipBoost" data-act="boost" title="Sport boost (Shift)">SPORT</span><span id="chipCam" title="Fixed rear view">REAR</span><span id="chipPwr">GAS</span><span id="regen" class="hidden" title="Power / regeneration"><i id="rgReg"></i><i id="rgPwr"></i><u></u><b id="rgThumb"></b></span>
   </div>
   <svg class="gauge dr" id="gTach" viewBox="0 0 200 200"></svg>
   <svg class="gauge dr" id="gSpd" viewBox="0 0 200 200"></svg>
@@ -556,7 +558,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="kbRow"><span>Cruise control</span><div class="keys"><kbd>Q</kbd></div></div>
     <div class="kbRow"><span>Cruise speed</span><div class="keys"><kbd>+</kbd><kbd>&minus;</kbd></div></div>
     <div class="kbRow"><span>Max speed (FSD)</span><div class="keys"><kbd>[</kbd><kbd>]</kbd></div></div>
-    <div class="kbRow"><span>Change camera</span><div class="keys"><kbd>C</kbd></div></div>
     <div class="kbRow"><span>Reset car to road</span><div class="keys"><kbd>R</kbd></div></div>
     <div class="kbRow"><span>Sport boost (toggle)</span><div class="keys"><kbd>Shift</kbd></div></div>
     <div class="kbRow"><span>Headlights</span><div class="keys"><kbd>L</kbd></div></div>
@@ -593,9 +594,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="sw" id="bodySw"></div>
     <h4>Roof &amp; trim</h4>
     <div class="seg" id="roofSeg"><button data-r="body">Match body</button><button data-r="black">Black</button></div>
-    <h4>Underglow</h4>
-    <label class="chk"><input type="checkbox" id="glowOn"> Neon underglow</label>
-    <div class="kbRow"><span>Glow color</span><input type="color" id="glowCol" value="#5ff2ff"></div>
     <button class="btn" id="carReset">Reset to default</button>
   </div>
   <div id="tunePanel" class="glass hidden">
@@ -663,7 +661,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="lbl"><span>Speed limit</span><span id="maxVal">100 km/h</span></div>
     <input type="range" id="maxSpd" min="20" max="200" step="5" value="100">
   </div>
-  <button class="btn" id="camBtn">Camera: Chase</button>
   <label class="chk"><input type="checkbox" id="shadows" checked> Shadows</label>
   <button class="btn" id="resetBtn">Reset car to road</button>
 
@@ -699,7 +696,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 <div id="loading">GENERATING ROAD…</div>
 
 <script src="assets/vendor/three-r128.min.js"></script>
-<script src="assets/vendor/GLTFLoader-r128.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1713,6 +1709,8 @@ function mpipe(parent,r,len,mat,x,y,z,rx){
   const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
 }
 
+const rearTexture=new THREE.TextureLoader().load('assets/models/tesla-model-x-rear.svg');
+rearTexture.encoding=THREE.sRGBEncoding;
 function buildCarModel(){
   const M=newModel([1,1]),g=M.group;
   const sections=[
@@ -1800,6 +1798,14 @@ function buildCarModel(){
   evBar(M,g,1.8,0.04,0.02,0,0.5,2.34);
   evBar(M,g,1.8,0.04,0.02,0,0.5,-2.34);
   buildCabinInterior(M,INT.car);
+  const rearSprite=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.54),new THREE.MeshBasicMaterial({
+    map:rearTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false
+  }));
+  rearSprite.position.set(0,1.22,-2.405);rearSprite.rotation.y=Math.PI;rearSprite.renderOrder=4;g.add(rearSprite);
+  M.rearSprite=rearSprite;
+  g.traverse(object=>{if(object!==g&&object!==rearSprite)object.visible=false;});
+  M.wheelsSpin.length=0;M.frontPivots.length=0;M.heads.length=0;M.tail.length=0;M.rev.length=0;
+  M.spots.length=0;M.sigL.length=0;M.sigR.length=0;M.gasParts.length=0;M.evParts.length=0;M.intObjs.length=0;
   return M;
 }
 
@@ -2165,15 +2171,10 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     };
     VZ.resize=function(w,h,k){VZ.k=k;VZ.CW=w/k;VZ.CH=h/k;rd.setSize(w,h,false);};
 
-    const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // parked: car sits lower so its labels clear the top bar
-    const carPt=new THREE.Vector3(0,0.9,0);
-    const lerp3=(a,b,e,o)=>{o.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,a.z+(b.z-a.z)*e);return o;};
-    let topE=0;const tPos=new THREE.Vector3(),tTgt=new THREE.Vector3();
-    const dPos=new THREE.Vector3(),dTgt=new THREE.Vector3(),pPos=new THREE.Vector3(),pTgt=new THREE.Vector3(),tmpP=new THREE.Vector3(),tmpT=new THREE.Vector3();
+    const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};
+    const dPos=new THREE.Vector3(),dTgt=new THREE.Vector3();
     VZ.update=function(dt){
       VZ.pk+=clamp(VZ.tgt-VZ.pk,-dt/0.8,dt/0.8);
-      if(VZ.tgt===0&&!VZ.drag){VZ.idle+=dt;if(VZ.idle>4){VZ.yaw=wrapPi(VZ.yaw);const f=Math.exp(-dt*3);VZ.yaw*=f;VZ.pitch*=f;}}   // drive: camera eases back behind the car a few seconds after you let go
-      {const want=(VZ.tgt===0&&car.vf<-0.5)?Math.PI:0;VZ.rvA+=clamp(want-VZ.rvA,-dt*3.2,dt*3.2);}   // v6.4: reversing swings the view round to the front of the car
       const pk=VZ.pk,e=pk*pk*(3-2*pk);
       const M=models[shownVeh];if(!M)return;
       // frunk / trunk lids swing open and shut
@@ -2200,27 +2201,15 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       if(showRoad)updateRoad();
       if(pk>0.3)hideObs();
       // camera
-      const lenK=clamp(VC.cl/2.05,0.85,1.85);
-      dPos.set(0,3.6*lenK+0.7,-(7.4*lenK+1.0));dTgt.set(0,0.5,6+3*lenK);
-      {const r0=dPos.length(),a0=Math.atan2(dPos.x,dPos.z),e0=Math.atan2(dPos.y,Math.hypot(dPos.x,dPos.z)),
-        a1=a0-VZ.yaw+VZ.rvA,e1=clamp(e0+VZ.pitch,0.04,1.3);
-       dPos.set(r0*Math.cos(e1)*Math.sin(a1),r0*Math.sin(e1),r0*Math.cos(e1)*Math.cos(a1));   // orbit the drive camera around the car
-       dTgt.lerp(carPt,clamp(Math.hypot(VZ.yaw,VZ.pitch)*3+VZ.rvA*1.5,0,1));}                            // ...and look at the car once orbited
-      {  // v6.9: sensors active -> swing up to a bird's-eye view of the car, and back down a moment after everything is clear
-        const want=VZ.tgt===0&&PX.list.length>0;VZ.pxT=want?(VZ.pxT||0)+dt:0;VZ.topHold=VZ.pxT>=1.0?1.4:Math.max(0,(VZ.topHold||0)-dt);if(chillOn&&VZ.tgt===0)VZ.topHold=1.4;   // CHILL: always the bird's-eye view   // only swing up after the sensors have been active for at least 1.5 s
-        VZ.topK=(VZ.topK||0)+clamp((VZ.topHold>0?1:0)-(VZ.topK||0),-dt/0.55,dt/0.55);
-        topE=VZ.topK*VZ.topK*(3-2*VZ.topK);
-        if(topE>0){tPos.set(0,10.5*lenK+1,-0.9);tTgt.set(0,0,0.5);dPos.lerp(tPos,topE);dTgt.lerp(tTgt,topE);}
-      }
-      const az=0.65-VZ.yaw,el=clamp(0.2+VZ.pitch,0.1,0.45),Dd=7.4*lenK*1.4;
-      pPos.set(Dd*Math.sin(az)*Math.cos(el),Dd*Math.sin(el)+0.6,Dd*Math.cos(az)*Math.cos(el));pTgt.set(0,0.75,0);
-      cam.position.copy(lerp3(dPos,pPos,e,tmpP));cam.lookAt(lerp3(dTgt,pTgt,e,tmpT));
-      cam.fov=55+(28-55)*e+topE*8;
+      const az=VZ.yaw,el=0.12+VZ.pitch,D=7.2;
+      dPos.set(D*Math.sin(az)*Math.cos(el),1.1+D*Math.sin(el),-D*Math.cos(az)*Math.cos(el));dTgt.set(0,1.1,0);
+      cam.position.copy(dPos);cam.lookAt(dTgt);
+      cam.fov=38;
       const r=VZ.rect;r.x=RD.x+(RP.x-RD.x)*e;r.y=RD.y+(RP.y-RD.y)*e;r.w=RD.w+(RP.w-RD.w)*e;r.h=RD.h+(RP.h-RD.h)*e;
       cam.aspect=r.w/r.h;cam.zoom=zoomT;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
       // v7.9: park = car + flat ground pad + shadow; road / terrain / underglow fade out
       shadow.visible=true;
-      {const gp=groundPad.material;gp.color.setHex(VZ.dark?0x30323a:0xd6d7dd);gp.opacity=e*0.95;groundPad.visible=e>0.01;groundPad.scale.setScalar(9.5*lenK);}
+      {const gp=groundPad.material;gp.color.setHex(VZ.dark?0x30323a:0xd6d7dd);gp.opacity=e*0.95;groundPad.visible=e>0.01;groundPad.scale.setScalar(9.5);}
       glow.visible=!!car.glow.visible&&e<0.5;
       {const tr=pk>0.001;if(M_GRD.transparent!==tr){M_GRD.transparent=tr;M_GRD.needsUpdate=true;}M_GRD.opacity=1-e;gMesh.visible=pk<0.98;}
       updateProxViz();updateHeadGlow();
@@ -2228,42 +2217,17 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
       rd.render(sc,cam);
     };
-    // drag to turn the car on the park screen
     let lx0=0,ly0=0;
-    cv.addEventListener('pointerdown',e=>{VZ.drag=true;VZ.idle=0;lx0=e.clientX;ly0=e.clientY;cv.classList.add('dragging');try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+    cv.addEventListener('pointerdown',e=>{VZ.drag=true;lx0=e.clientX;ly0=e.clientY;cv.classList.add('dragging');try{cv.setPointerCapture(e.pointerId);}catch(_){}});
     cv.addEventListener('pointermove',e=>{if(!VZ.drag)return;
-      VZ.yaw+=(e.clientX-lx0)*0.012;VZ.pitch=clamp(VZ.pitch+(e.clientY-ly0)*0.008,-0.15,0.9);lx0=e.clientX;ly0=e.clientY;VZ.idle=0;});
-    const vzEnd=()=>{VZ.drag=false;VZ.idle=0;cv.classList.remove('dragging');};
+      VZ.yaw=clamp(VZ.yaw+(e.clientX-lx0)*0.012,-1.05,1.05);VZ.pitch=clamp(VZ.pitch-(e.clientY-ly0)*0.008,-0.12,0.7);lx0=e.clientX;ly0=e.clientY;});
+    const vzEnd=()=>{VZ.drag=false;cv.classList.remove('dragging');};
     cv.addEventListener('pointerup',vzEnd);cv.addEventListener('pointercancel',vzEnd);
     cv.addEventListener('dblclick',()=>{VZ.yaw=0;VZ.pitch=0;});
     VZ.ok=true;
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
 function vizApply(){if(VZ.ok)VZ.apply();}
-function loadTeslaModelX(){
-  if(!THREE.GLTFLoader){console.error('Tesla Model X GLB loader is unavailable.');return;}
-  new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
-    let paintMaterial=null;
-    [car.models.car,VZ.models&&VZ.models.car].filter(Boolean).forEach(M=>{
-      const preserved=new Set([...M.heads,...M.tail,...M.rev,...M.sigL,...M.sigR,...M.spots,...M.evParts]);
-      M.spots.forEach(light=>{if(light.target)preserved.add(light.target);});
-      preserved.forEach(object=>M.group.attach(object));
-      M.group.children.forEach(child=>{if(!preserved.has(child))child.visible=false;});
-      const model=gltf.scene.clone(true);model.scale.setScalar(0.95);
-      model.traverse(object=>{
-        if(!object.isMesh)return;
-        object.castShadow=true;object.receiveShadow=true;
-        const materials=Array.isArray(object.material)?object.material:[object.material];
-        const paint=materials.find(material=>material&&material.name==='Paint_Color');
-        if(paint)paintMaterial=paint;
-      });
-      M.group.add(model);M.asset=model;
-    });
-    if(paintMaterial){car.bodyMat=paintMaterial;paintMaterial.color.set(cust.body);}
-    updateViewVis();vizApply();
-  },undefined,error=>console.error('Unable to load Tesla Model X GLB:',error));
-}
-
 /* =====================================================================
    Input
    ===================================================================== */
@@ -2282,7 +2246,6 @@ window.addEventListener('keydown',e=>{
     case 'Minus':case 'NumpadSubtract':nudgeCruise(-5);break;
     case 'BracketRight':nudgeMax(5);break;
     case 'BracketLeft':nudgeMax(-5);break;
-    case 'KeyC':cycleCam();break;
     case 'KeyR':resetCar();break;
     case 'KeyH':document.getElementById('hud').classList.toggle('off');break;
     case 'KeyL':setHeads(!lightsEff);break;
@@ -2308,7 +2271,6 @@ let chillOn=false,manualGears=false,selGear='P';const CHILL_MAX=20*0.44704;   //
 let auto=false,camMode=0,tod=15.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=false,cruiseSet=100,cruiseI=0,maxOn=true,maxKmh=100,time=0;
 const FSD={msg:'',sev:0,msgT:-9,mw:'',mwT:0,sw:0,flash:'',flashSev:0,flashT:-9};   // v7.9.1: status shown in the FSD pill (same fields as v8.0)
 function fsdFlash(t,sev){FSD.flash=t;FSD.flashSev=sev;FSD.flashT=time;}
-const camNames=['CHASE','HOOD','INTERIOR','DRONE'];
 const $=id=>document.getElementById(id);
 let useMph=false;try{useMph=localStorage.getItem('slowroads.unit')==='mph';}catch(e){}
 let UF=useMph?0.621371:1,UL=useMph?'mph':'km/h';
@@ -2362,13 +2324,6 @@ function updateViewVis(){
   const inter=camMode===2&&shownVeh!=='car';
   car.cabin.visible=camMode!==1&&!inter;
   for(const k in car.models)car.models[k].intObjs.forEach(o=>{o.visible=inter&&k===shownVeh;});
-}
-function cycleCam(){
-  camMode=(camMode+1)%4;if(shownVeh==='car'&&camMode===2)camMode=3;camState.init=false;
-  $('chipCam').textContent=camNames[camMode];
-  $('camBtn').textContent='Camera: '+camNames[camMode][0]+camNames[camMode].slice(1).toLowerCase();
-  updateViewVis();
-  toast('Camera: '+camNames[camMode].toLowerCase());
 }
 function setBiome(id){
   if(biome.id===id)return;
@@ -2430,7 +2385,6 @@ $('cruiseBtn').onclick=()=>setCruise(!cruiseOn);
 $('cruise').addEventListener('input',e=>{cruiseSet=parseFloat(e.target.value);$('cruiseVal').textContent=su(cruiseSet);});
 $('maxOn').addEventListener('change',e=>{maxOn=e.target.checked;});
 $('maxSpd').addEventListener('input',e=>{maxKmh=parseFloat(e.target.value);$('maxVal').textContent=su(maxKmh);});
-$('camBtn').onclick=cycleCam;
 $('shadows').addEventListener('change',e=>{dirLight.castShadow=e.target.checked;});
 $('resetBtn').onclick=()=>resetCar();
 $('vol').addEventListener('input',applyVol);
@@ -2514,7 +2468,7 @@ $('carBtn').onclick=toggleCar;
 
 /* ---- car customization (saved in localStorage) ---- */
 const SW=['#d8432f','#ff8a2a','#f2c230','#4cc46a','#16b5a6','#2f7bff','#7a5cff','#e24fb1','#f2f2ee','#2a2e35'];
-const CDEF={body:'#d8432f',roof:'body',glowOn:false,glow:'#5ff2ff',veh:'car',pt:'gas'};
+const CDEF={body:'#d8432f',roof:'body',veh:'car',pt:'gas'};
 const cust=Object.assign({},CDEF);
 try{const s=JSON.parse(localStorage.getItem('slowroads.car')||'null');if(s)Object.assign(cust,s);}catch(e){}
 if(cust.roof!=='black')cust.roof='body';if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
@@ -2532,10 +2486,6 @@ function applyVehicle(){
   shownVeh=cust.veh;shownPt=cust.pt;
   $('lblFrunk').style.display=shownVeh==='car'?'none':'';
   $('lblTrunk').style.display=shownVeh==='car'?'none':'';
-  if(shownVeh==='car'&&camMode===2){
-    camMode=1;camState.init=false;$('chipCam').textContent=camNames[camMode];
-    $('camBtn').textContent='Camera: '+camNames[camMode][0]+camNames[camMode].slice(1).toLowerCase();
-  }
   VC=VEH[shownVeh];PWB=VC[shownPt];PW=tunedPW();
   for(const k in car.models)car.models[k].group.visible=(k===shownVeh);
   const M=car.models[shownVeh];
@@ -2549,13 +2499,11 @@ function applyVehicle(){
 }
 function applyCust(save){
   car.bodyMat.color.set(cust.body);car.roofMat.color.set(cust.roof==='black'?'#111315':cust.body);
-  car.glow.visible=!!cust.glowOn;car.glow.material.color.set(cust.glow);
   document.querySelectorAll('#roofSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===cust.roof));
   ['body'].forEach(k=>{
     document.querySelectorAll('#'+k+'Sw button').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===String(cust[k]).toLowerCase()));
     $(k+'Col').value=cust[k];
   });
-  $('glowOn').checked=!!cust.glowOn;$('glowCol').value=cust.glow;
   document.querySelectorAll('#vtypes button').forEach(b=>b.classList.toggle('on',b.dataset.v===cust.veh));
   document.querySelectorAll('#ptSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===cust.pt));
   applyVehicle();vizApply();
@@ -2572,13 +2520,10 @@ document.querySelectorAll('#roofSeg button').forEach(b=>b.onclick=()=>{cust.roof
   inp.addEventListener('input',e=>{cust[k]=e.target.value;applyCust(true);});
   box.appendChild(inp);
 });
-$('glowOn').addEventListener('change',e=>{cust.glowOn=e.target.checked;applyCust(true);});
-$('glowCol').addEventListener('input',e=>{cust.glow=e.target.value;cust.glowOn=true;applyCust(true);});
 document.querySelectorAll('#vtypes button').forEach(b=>b.onclick=()=>{if(cust.veh===b.dataset.v)return;cust.veh=b.dataset.v;applyCust(true);toast(vehLabel());});
 document.querySelectorAll('#ptSeg button').forEach(b=>b.onclick=()=>{if(cust.pt===b.dataset.p)return;cust.pt=b.dataset.p;applyCust(true);toast(vehLabel());});
 $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});applyCust(true);toast('Colors reset');};
 applyCust(false);
-loadTeslaModelX();
 function startGame(relax){
   if(started)return;started=true;
   $('start').classList.add('gone');
@@ -3203,13 +3148,13 @@ function updateCar(dt){
 const camState={h:0,y:0,look:new THREE.Vector3(),off:new THREE.Vector3(20,8,0),droneA:0,init:false};
 const camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 let fovT=66;
-const orb={yaw:0,pitch:0,drag:false,idle:0,ret:false,lx:0,ly:0};
+const orb={yaw:0,pitch:0,drag:false,lx:0,ly:0};
 window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('mousedown',e=>{if(e.button===2&&e.target===canvas){orb.drag=true;orb.ret=false;orb.lx=e.clientX;orb.ly=e.clientY;}});
+window.addEventListener('mousedown',e=>{if(e.button===2&&e.target===canvas){orb.drag=true;orb.lx=e.clientX;orb.ly=e.clientY;}});
 window.addEventListener('mousemove',e=>{if(!orb.drag)return;
-  orb.yaw+=(e.clientX-orb.lx)*0.006;orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.6,1.1);orb.lx=e.clientX;orb.ly=e.clientY;});
-window.addEventListener('mouseup',e=>{if(e.button===2&&orb.drag){orb.drag=false;orb.idle=0;}});
-window.addEventListener('dblclick',e=>{if(e.target===canvas){orb.drag=false;orb.ret=true;}});
+  orb.yaw=clamp(orb.yaw+(e.clientX-orb.lx)*0.006,-1.05,1.05);orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.12,0.7);orb.lx=e.clientX;orb.ly=e.clientY;});
+window.addEventListener('mouseup',e=>{if(e.button===2)orb.drag=false;});
+window.addEventListener('dblclick',e=>{if(e.target===canvas)orb.yaw=orb.pitch=0;});
 /* ---- v3.3 zoom control ---- */
 let zoomT=1;const ZMIN=0.5,ZMAX=2,ZSTEP=0.1;
 function setZoom(z){
@@ -3221,21 +3166,6 @@ $('zOut').onclick=()=>setZoom(zoomT-ZSTEP);
 $('zIn').onclick=()=>setZoom(zoomT+ZSTEP);
 $('zVal').ondblclick=()=>setZoom(1);   // double-click the percentage to reset
 setZoom(1);
-function updateOrbit(dt){
-  if(!orb.drag&&(orb.yaw||orb.pitch)){
-    orb.idle+=dt;if(orb.idle>5)orb.ret=true;
-    if(orb.ret){orb.yaw=wrapPi(orb.yaw);const k=Math.exp(-dt*4.5);orb.yaw*=k;orb.pitch*=k;
-      if(Math.abs(orb.yaw)<0.002&&Math.abs(orb.pitch)<0.002){orb.yaw=orb.pitch=0;orb.ret=false;}}
-  }
-  if(!orb.yaw&&!orb.pitch)return;
-  if(camMode===0||camMode===3){
-    const pv=new THREE.Vector3(car.x,car.y+1.3+VC.lookY,car.z),off=camera.position.clone().sub(pv),r=off.length();
-    const ang=Math.atan2(off.x,off.z)-orb.yaw,el=clamp(Math.atan2(off.y,Math.hypot(off.x,off.z))+orb.pitch,-0.1,1.35);
-    camera.position.set(pv.x+Math.sin(ang)*Math.cos(el)*r,pv.y+Math.sin(el)*r,pv.z+Math.cos(ang)*Math.cos(el)*r);
-    const gy=groundAt(camera.position.x,camera.position.z,car.idx).y+1;if(camera.position.y<gy)camera.position.y=gy;
-    camera.lookAt(camState.look.clone().lerp(pv,clamp(Math.hypot(orb.yaw,orb.pitch)*3,0,1)));
-  }else{camera.rotateY(orb.yaw);camera.rotateX(orb.pitch);}   // hood / interior: look around
-}
 function updateCamera(dt){
   const sp=Math.abs(car.vf);
   const nt=camMode===2?0.2:0.6;if(camera.near!==nt){camera.near=nt;camera.updateProjectionMatrix();}
@@ -3269,7 +3199,12 @@ function updateCamera(dt){
     camera.lookAt(car.x+Math.sin(car.h)*4,car.y+1,car.z+Math.cos(car.h)*4);
     fovT=52;
   }
-  updateOrbit(dt);
+  if(orb.yaw||orb.pitch){
+    const pv=new THREE.Vector3(car.x,car.y+1.3+VC.lookY,car.z),off=camera.position.clone().sub(pv),r=off.length();
+    const ang=Math.atan2(off.x,off.z)-orb.yaw,el=clamp(Math.atan2(off.y,Math.hypot(off.x,off.z))+orb.pitch,-0.12,1.15);
+    camera.position.set(pv.x+Math.sin(ang)*Math.cos(el)*r,pv.y+Math.sin(el)*r,pv.z+Math.cos(ang)*Math.cos(el)*r);
+    camera.lookAt(camState.look.clone().lerp(pv,clamp(Math.hypot(orb.yaw,orb.pitch)*3,0,1)));
+  }
   camState.init=true;
   fovT+=4*boostK;
   if(Math.abs(camera.fov-fovT)>0.01){camera.fov=lerp(camera.fov,fovT,Math.min(1,dt*3));camera.updateProjectionMatrix();}
@@ -3781,7 +3716,7 @@ const ACT={
   ap:()=>setAuto(!auto),
   cancel:()=>{if(auto||cruiseOn){if(auto)setAuto(false,true);if(cruiseOn)setCruise(false,'FSD & cruise off');else toast('FSD off');}else toast('No active assists');},
   menu:()=>$('panel').classList.toggle('hidden'),search:()=>$('panel').classList.toggle('hidden'),
-  cam:()=>cycleCam(),unit:toggleUnit,
+  unit:toggleUnit,
   frunk:()=>{if(shownVeh!=='car'){VZ.fT=VZ.fT?0:1;lidLabels();}},trunk:()=>{if(shownVeh!=='car'){VZ.tT=VZ.tT?0:1;lidLabels();}},
   mute:()=>{const m=$('mute');m.checked=!m.checked;applyVol();toast(m.checked?'Muted':'Sound on');hudForce=true;},
   volup:()=>stepVol(0.1),voldn:()=>stepVol(-0.1),next:()=>stepBiome(1),prev:()=>stepBiome(-1),

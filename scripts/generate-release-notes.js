@@ -24,9 +24,9 @@ const sha = process.env.GITHUB_SHA || git(['rev-parse', '--short', 'HEAD']);
 
 const websiteUrl = 'https://eshaanvivek-crypto.github.io/SlowRoads/';
 const highlightsByVersion = {
-  '2.5.4': [
-    'Migrate saved truck selections back to the Tesla Model X default.',
-    'Bundle Three.js locally so the Model X loads without a third-party CDN.'
+  '2.5.5': [
+    'Replace the 3D car with a rear-view 2D Tesla illustration in the 3D driving scene.',
+    'Keep the camera in the rear-view orbit and remove the blue underglow.'
   ]
 };
 const highlights = highlightsByVersion[version];
