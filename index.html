@@ -1709,8 +1709,18 @@ function mpipe(parent,r,len,mat,x,y,z,rx){
   const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
 }
 
-const rearTexture=new THREE.TextureLoader().load('assets/models/tesla-model-x-rear.svg');
+const rearCanvas=document.createElement('canvas');rearCanvas.width=417;rearCanvas.height=480;
+const rearContext=rearCanvas.getContext('2d');
+const rearTexture=new THREE.CanvasTexture(rearCanvas);
 rearTexture.encoding=THREE.sRGBEncoding;
+const rearImage=new Image();
+rearImage.onload=()=>{
+  rearContext.clearRect(0,0,rearCanvas.width,rearCanvas.height);
+  rearContext.drawImage(rearImage,0,0,rearCanvas.width,rearCanvas.height);
+  rearTexture.needsUpdate=true;
+};
+rearImage.onerror=()=>console.error('Unable to load the Tesla rear-view artwork.');
+rearImage.src='assets/models/tesla-model-x-rear.svg';
 function buildCarModel(){
   const M=newModel([1,1]),g=M.group;
   const sections=[
@@ -1798,10 +1808,10 @@ function buildCarModel(){
   evBar(M,g,1.8,0.04,0.02,0,0.5,2.34);
   evBar(M,g,1.8,0.04,0.02,0,0.5,-2.34);
   buildCabinInterior(M,INT.car);
-  const rearSprite=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.54),new THREE.MeshBasicMaterial({
-    map:rearTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false
+  const rearSprite=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:rearTexture,transparent:true,depthWrite:false,toneMapped:false
   }));
-  rearSprite.position.set(0,1.22,-2.405);rearSprite.rotation.y=Math.PI;rearSprite.renderOrder=4;g.add(rearSprite);
+  rearSprite.position.set(0,1.22,-2.405);rearSprite.scale.set(2.2,2.54,1);rearSprite.renderOrder=4;g.add(rearSprite);
   M.rearSprite=rearSprite;
   g.traverse(object=>{if(object!==g&&object!==rearSprite)object.visible=false;});
   M.wheelsSpin.length=0;M.frontPivots.length=0;M.heads.length=0;M.tail.length=0;M.rev.length=0;

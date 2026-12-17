@@ -27,6 +27,9 @@ const highlightsByVersion = {
   '2.5.5': [
     'Replace the 3D car with a rear-view 2D Tesla illustration in the 3D driving scene.',
     'Keep the camera in the rear-view orbit and remove the blue underglow.'
+  ],
+  '2.5.6': [
+    'Fix the Tesla rear-view artwork texture so it renders in both 3D views.'
   ]
 };
 const highlights = highlightsByVersion[version];
