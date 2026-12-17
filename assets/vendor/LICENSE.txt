@@ -1,4 +1,4 @@
-The GLTFLoader-r128.js file is from three.js r128.
+The Three.js r128 runtime and GLTFLoader-r128.js are from three.js r128.
 
 The MIT License
 

@@ -24,8 +24,9 @@ const sha = process.env.GITHUB_SHA || git(['rev-parse', '--short', 'HEAD']);
 
 const websiteUrl = 'https://eshaanvivek-crypto.github.io/SlowRoads/';
 const highlightsByVersion = {
-  '2.5.3': [
-    'Bundled the GLTF loader locally so the Model X no longer depends on a separate CDN.'
+  '2.5.4': [
+    'Migrate saved truck selections back to the Tesla Model X default.',
+    'Bundle Three.js locally so the Model X loads without a third-party CDN.'
   ]
 };
 const highlights = highlightsByVersion[version];

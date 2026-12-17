@@ -24,6 +24,10 @@ fs.copyFileSync(
 const vendorDirectory = path.join(distDirectory, 'assets', 'vendor');
 fs.mkdirSync(vendorDirectory, { recursive: true });
 fs.copyFileSync(
+  path.join(__dirname, 'assets', 'vendor', 'three-r128.min.js'),
+  path.join(vendorDirectory, 'three-r128.min.js')
+);
+fs.copyFileSync(
   path.join(__dirname, 'assets', 'vendor', 'GLTFLoader-r128.js'),
   path.join(vendorDirectory, 'GLTFLoader-r128.js')
 );

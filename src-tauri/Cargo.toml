@@ -1,6 +1,6 @@
 [package]
 name = "slowroads"
-version = "6.2.3"
+version = "6.2.4"
 description = "Slow Roads desktop app"
 authors = [""]
 edition = "2021"

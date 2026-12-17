@@ -698,7 +698,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 </div>
 <div id="loading">GENERATING ROAD…</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="assets/vendor/three-r128.min.js"></script>
 <script src="assets/vendor/GLTFLoader-r128.js"></script>
 <script>
 (function(){
@@ -2518,6 +2518,12 @@ const CDEF={body:'#d8432f',roof:'body',glowOn:false,glow:'#5ff2ff',veh:'car',pt:
 const cust=Object.assign({},CDEF);
 try{const s=JSON.parse(localStorage.getItem('slowroads.car')||'null');if(s)Object.assign(cust,s);}catch(e){}
 if(cust.roof!=='black')cust.roof='body';if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
+try{
+  if(!localStorage.getItem('slowroads.modelXDefaulted')){
+    if(cust.veh==='truck'){cust.veh='car';localStorage.setItem('slowroads.car',JSON.stringify(cust));}
+    localStorage.setItem('slowroads.modelXDefaulted','1');
+  }
+}catch(e){}
 const vehLabel=()=>VEH[cust.veh].name+' \u00b7 '+(cust.pt==='ev'?'Electric':'Gas');
 let shownVeh=null,shownPt=null,dashDirty=true;
 function applyVehicle(){
