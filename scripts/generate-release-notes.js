@@ -30,6 +30,9 @@ const highlightsByVersion = {
   ],
   '2.5.6': [
     'Fix the Tesla rear-view artwork texture so it renders in both 3D views.'
+  ],
+  '2.5.7': [
+    'Restore the red Tesla Model X 3D model in both vehicle views.'
   ]
 };
 const highlights = highlightsByVersion[version];
