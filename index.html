@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SlowRoads: Endless Driving</title>
-<!-- v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
+<!-- v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
+     v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
      v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
      v7.8 (bug fixes + park view): the park screen now shows only the car, a flat ground pad and its shadow (no road, sensors or beams); the top-screen car in P now sits level and still on its shadow (no slope tilt, suspension bob or stale steering lock), headlight beams follow the body again; P is a true parking brake (locks the car dead still, also on steep slopes, shrugs off nudges); handbrake drift blends in smoothly (grip, yaw and drag ramp with the drift amount instead of dropping at once); manual gear changes never cause a surge (pedal-release latch + soft throttle ramp after every shift, P/N/R/D no longer carry over stale drift or pedal demand).
      v7.7: headlight glow on the top-screen 3D car; real storage space inside the car's trunk (walls, lining, spare wheel, luggage); manual gears reworked (R: forward pedal reverses, back pedal brakes; D/N/R brake lights on whenever the brake is held; park view only in P; gears can be changed while moving, only P needs a full stop).
@@ -73,6 +74,14 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:26px
 #roadWarn{position:absolute;left:50%;top:14px;transform:translate(-50%,-14px);z-index:30;display:flex;flex-direction:column;align-items:center;gap:7px;
   padding:11px 30px 12px;border-radius:14px;background:rgba(190,24,24,.92);color:#fff;border:1px solid rgba(255,255,255,.3);
   box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#stuckWarn{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:min(400px,92vw);padding:14px 18px;text-align:center;border-radius:12px;
+  background:rgba(38,30,16,.92);border:1px solid #e8a33d;color:#fff;font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);display:none}
+#stuckWarn.show{display:block}
+#stuckWarn b{display:block;font-size:17px;color:#ffc56b;margin-bottom:4px}
+#stuckWarn p{margin:0 0 10px}
+#stuckWarn button{font:inherit;cursor:pointer;margin:0 4px;padding:6px 12px;border-radius:7px;border:1px solid #e8a33d;background:#e8a33d;color:#1d1608}
+#stuckWarn button+button{background:transparent;color:#fff}
+#stuckWarn button:disabled{opacity:.4;cursor:default}
 #roadWarn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:rwPulse 1s ease-in-out infinite}
 #roadWarn b{font-size:19px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 #roadWarn kbd{min-width:32px;width:32px;height:32px;padding:0;font-size:15px;font-weight:700;border-radius:7px;cursor:pointer}
@@ -626,6 +635,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   <div id="roadWarn"><b id="rwTxt">Turn back around</b><kbd id="rwKey" title="Reset car to road (R)">R</kbd></div>
 </div>
 
+<div id="stuckWarn" role="alertdialog" aria-live="assertive"><b>FSD seems to be stuck</b><p id="swTxt"></p><button id="swGo">Continue FSD (Enter)</button><button id="swOff">Turn FSD off (F)</button></div>
 <div id="panel" class="glass hidden">
   <h3>Environment</h3>
   <div class="lbl"><span>Biome</span></div>
@@ -2202,6 +2212,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   switch(e.code){
     case 'KeyF':setAuto(!auto);break;
+    case 'Enter':case 'NumpadEnter':if(AP.wait){e.preventDefault();apResume();}break;
     case 'KeyG':setChill(!chillOn);break;
     case 'KeyQ':setCruise(!cruiseOn);break;
     case 'Equal':case 'NumpadAdd':nudgeCruise(5);break;
@@ -2249,10 +2260,26 @@ function setSignal(n,silent){
   sig=n;sigPeak=0;sigT0=time;sigPrev=false;
   if(!silent)toast(n===1?'Left turn signal':n===2?'Right turn signal':'Turn signal off');
 }
+/* v7.11: FSD stuck -> stop, warn, wait for the driver */
+function apClear(){   // forget any manoeuvre and progress history, close the warning
+  AP.wait=false;AP.ready=false;AP.ps=null;AP.pt=0;AP.mv=0;AP.mvN=0;AP.mvD=0;AP.mvStop=false;AP.stuck=0;AP.wd=0;AP.hold=0;AP.zero=0;AP.dec=0;AP.thr=0;AP.braking=false;AP.msg='';AP.st=AP.mst=car.steer;
+  $('stuckWarn').classList.remove('show');
+}
+function apResume(){
+  if(!auto||!AP.wait||!AP.ready)return;
+  apClear();FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash('FSD continuing',0);
+}
+function apWaitUpdate(g){   // keeps the warning text and Continue button in step with where the car is
+  const near=Math.abs(g.d)<=2.5;
+  AP.ready=near&&!keys.w&&!keys.s&&Math.abs(car.vf)<0.5;
+  const t=near?'The car is near the center. Release the controls, then press Continue.':'Please move the car near the center of the road to keep going (W A S D or arrow keys), then press Continue.';
+  if($('swTxt').textContent!==t)$('swTxt').textContent=t;
+  $('swGo').disabled=!AP.ready;
+}
 function setAuto(on,silent,why){
   if(on&&chillOn){toast('FSD is not available in CHILL');fsdFlash('FSD unavailable in CHILL',2);$('auto').checked=false;return;}
   if(!on&&auto&&manualGears)syncSelGear();
-  if(on!==auto){if(on)playApOn();else playApOff();}
+  if(on!==auto){if(on)playApOn();else playApOff();apClear();}
   if(on&&!auto){AP.msg='';AP.st=car.steer;AP.dec=0;AP.thr=0;AP.braking=false;FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash('FSD engaged',0);}
   if(!on&&auto){FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash(why?'FSD disengaged \u00b7 '+why:'FSD disengaged',why?1:0);}
   auto=on;$('auto').checked=on;$('chipAuto').classList.toggle('on',on);$('maxBox').classList.toggle('dis',!on);
@@ -2359,6 +2386,8 @@ $('maxSpd').addEventListener('input',e=>{maxKmh=parseFloat(e.target.value);$('ma
 $('camBtn').onclick=cycleCam;
 $('shadows').addEventListener('change',e=>{dirLight.castShadow=e.target.checked;});
 $('resetBtn').onclick=()=>resetCar();
+$('swGo').onclick=()=>apResume();
+$('swOff').onclick=()=>setAuto(false);
 $('vol').addEventListener('input',applyVol);
 $('mute').addEventListener('change',applyVol);
 $('menuBtn').onclick=()=>$('panel').classList.toggle('hidden');
@@ -2526,7 +2555,7 @@ function updateRoadWarn(dt,g){
   else if(RW.wrongT>0.5||(RW.mode===1&&wrongNow))m=1;
   if(m!==RW.mode)setRoadWarn(m);
   if(!m){stopWarnSound('danger','road');return;}
-  RW.t+=dt;RW.beep-=dt;
+  RW.t=(auto&&AP.wait)?0:RW.t+dt;RW.beep-=dt;
   if(RW.beep<=0){playWarnSound('danger',0.25,'road');RW.beep=0.25;}
   if(RW.t>=10){resetCar();return true;}
 }
@@ -2558,6 +2587,7 @@ function updateProx(dt,g){
 }
 function resetCar(){
   setRoadWarn(0);RW.offT=RW.wrongT=0;
+  AP.ps=null;AP.mv=0;
   const i=nearestIdx(car.x,car.z,car.idx),p=pts[i],q=pts[i+1];
   car.x=p.x;car.z=p.z;car.h=Math.atan2(q.x-p.x,q.z-p.z);car.vx=car.vz=0;car.vf=0;car.steer=0;car.yawRate=0;car.idx=i;car.pkX=undefined;car.gearLatch=false;car.gearRamp=1;
   car.gear=0;car.shiftT=0;car.lean=0;car.drift=car.skid=0;skLast[0]=skLast[1]=null;
@@ -2568,7 +2598,7 @@ function resetCar(){
      same gains work at 20 or 250 km/h (no weaving at speed, no lazy turn-in when slow)
    - the speed profile looks ~250 m ahead and brakes early enough to take every bend inside the grip limit */
 const LANE_C=1.64,FSD_MAX=100*1.609344/3.6;   // v7.5: FSD speed ceiling, 100 mph in m/s
-const AP={msg:'',sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
+const AP={wait:false,ready:false,ps:null,pt:0,msg:'',sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
 function apLanePt(u){            // point on the lane centre line at fractional point index u
   const i=Math.floor(u),f=u-i,p=pts[i],q=pts[i+1],h=lerp(p.h,q.h,f);
   return {x:lerp(p.x,q.x,f)-Math.cos(h)*LANE_C,z:lerp(p.z,q.z,f)+Math.sin(h)*LANE_C};
@@ -2647,6 +2677,14 @@ function autopilot(dt){
   const v=Math.max(car.vf,0);
   ensurePoints(car.idx+80);
   const gg=groundAt(car.x,car.z,car.idx),xte=gg.d-LANE_C;
+  // v7.11: stuck = no 6 m of new road covered in 10 s, or a turn-around that keeps shuffling back and forth
+  const prog=(gg.i+gg.t)*STEP;
+  if(AP.ps===null||prog>AP.ps+6||prog<AP.ps-30){AP.ps=prog;AP.pt=0;}else AP.pt+=dt;
+  if(AP.pt>10||(AP.mv&&AP.mvN>=7)){
+    apClear();AP.wait=true;AP.msg='Waiting for you';
+    $('stuckWarn').classList.add('show');apWaitUpdate(gg);playWarnSound('danger',0.25,'stuck');
+    return {thr:car.vf<-0.3?1:0,brk:car.vf>0.3?1:0,st:0};
+  }
   // --- steering: pure pursuit towards the lane centre, a little ahead
   const Ld=clamp(4.5+0.55*v,5.5,32),T=apLanePt(gg.i+gg.t+Ld/STEP);
   const dx=T.x-car.x,dz=T.z-car.z,dist=Math.max(Math.hypot(dx,dz),1);
@@ -2945,9 +2983,16 @@ function updateCar(dt){
   car.gripMul=Math.max(0.4,1-0.33*wetK);              // wet asphalt: less lateral grip
   const brakeMul=(tune.brake/100)*(1-0.36*wetK);          // ...and longer braking distances
   const kUp=keys.w,kDn=keys.s,kL=keys.a,kR=keys.d,hb=!!keys.space;
-  if((kL||kR||kUp||kDn)&&auto)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
+  if((kL||kR||kUp||kDn)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
   let thr=kUp?1:0,brk=kDn?1:0,st=(kR?1:0)-(kL?1:0);
-  if(auto){const a=autopilot(dt);thr=a.thr;brk=a.brk;st=a.st;}
+  if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
+    if(!kUp&&!kDn){
+      if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
+      else{thr=car.vf<0?1:0;brk=car.vf>0?1:0;}
+    }
+    apWaitUpdate(groundAt(car.x,car.z,car.idx));
+  }
+  else if(auto){const a=autopilot(dt);thr=a.thr;brk=a.brk;st=a.st;}
   else if(cruiseOn){
     if(kDn||hb)setCruise(false,'Cruise off (brake)');
     else if(!kUp){const c=cruiseCtl(Math.max(car.vf,0),cruiseSet/3.6,dt);thr=c.thr;brk=c.brk;}
@@ -3776,7 +3821,7 @@ function updateHUD(dt){
     mx.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(maxKmh*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');}
   {  // v7.9.1 (from v8.0): FSD indicator: blue = active, amber = working on it, red = needs the driver, grey = unavailable. Pill: only when there is something to say.
     // status text from the 7.9 autopilot, debounced so it never flickers (a notice must hold 0.35 s to appear and 1.3 s apart)
-    {const m=auto?(AP.msg||''):'',sv=/obstacle/i.test(m)?2:/road|lane|turning/i.test(m)?1:0;
+    {const m=auto?(AP.msg||''):'',sv=/waiting/i.test(m)?3:/obstacle/i.test(m)?2:/road|lane|turning/i.test(m)?1:0;
       if(m!==FSD.mw){FSD.mw=m;FSD.mwT=0;FSD.sw=sv;}else FSD.mwT+=dt;
       if(FSD.mw!==FSD.msg&&FSD.mwT>(FSD.mw?0.35:1.2)&&time-FSD.msgT>1.3){FSD.msg=FSD.mw;FSD.sev=FSD.sw;FSD.msgT=time;}
       if(!auto)FSD.msg='';}
