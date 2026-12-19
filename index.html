@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SlowRoads: Endless Driving</title>
 <!-- v8.2: redesigned park preview (fits the whole car, no road flash on P/D), minimal RPM/power gauge, music card under the ETA card, one pill popup style under the title, translucent menus clear of the taskbar, title pill opens GitHub, battery/clock/weather pill on the taskbar, translucent Inter start page with GitHub link, map scenery reaches the edges, proximity sensors drawn in the real game. -->
-<!-- v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.0" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
+<!-- v8.1 (perf): cached DOM lookups, no per-frame vector allocations in camera/reflection code, skip unchanged style writes on the card view (visuals unchanged).
+     v8.1: CHILL gear label now matches P/R/N/D text size; shortcuts popup no longer opens at game start.
+     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.1" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
      v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
      v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
      v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
@@ -415,7 +417,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 
 #gearL{display:none!important}
 .prnd b[data-g]{cursor:pointer}
-#gC{font-size:10px;letter-spacing:.06em;margin-left:2px}
+#gC{font-size:inherit;letter-spacing:inherit;margin-left:2px}
 #tesla .prnd #gC.on{color:#27b26a}
 #tsBat{left:236px!important}
 #tsClock{left:306px!important}
@@ -742,7 +744,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.0</span></div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></div>
   <div id="menuBtn" class="glass" title="Settings">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </div>
@@ -1021,7 +1023,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 </div>
 
 <div id="start">
-  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.0</span></h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
@@ -2528,11 +2530,11 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       // v8.0: park = full-screen car view; drive = the 3D view only appears (as a card over the map) while the sensors / CHILL bird's-eye view is up
       const vis=pk>0.02||(VZ.topK||0)>0.01;
       if(vis!==VZ._vis){VZ._vis=vis;cv.classList.toggle('vzOff',!vis);}
-      cv.style.zIndex='4';
-      const ca=Math.max(clamp(pk*2.5,0,1),clamp((VZ.topK||0)*4,0,1));cv.style.opacity=ca.toFixed(2);   // fade out instead of morphing across the screen
+      if(cv._z!=='4'){cv._z='4';cv.style.zIndex='4';}
+      const ca=Math.max(clamp(pk*2.5,0,1),clamp((VZ.topK||0)*4,0,1));{const o=ca.toFixed(2);if(cv._o!==o){cv._o=o;cv.style.opacity=o;}}   // fade out instead of morphing across the screen
       {const bg=VZ.bgEl||(VZ.bgEl=document.getElementById('tsBgDrive')),rad='26px';
-       bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;
-       cv.style.clipPath='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';}
+       {const k2=r.x.toFixed(1)+'|'+r.y.toFixed(1)+'|'+r.w.toFixed(1)+'|'+r.h.toFixed(1)+'|'+(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);if(bg._k!==k2){bg._k=k2;bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;}}
+       {const cp='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';if(cv._cp!==cp){cv._cp=cp;cv.style.clipPath=cp;}}}
       if(vis){rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
         rd.render(sc,cam);}
     };
@@ -2591,7 +2593,7 @@ let auto=false,camMode=0,tod=15.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=
 const FSD={msg:'',sev:0,msgT:-9,mw:'',mwT:0,sw:0,flash:'',flashSev:0,flashT:-9};   // v7.9.1: status shown in the FSD pill (same fields as v8.0)
 function fsdFlash(t,sev){FSD.flash=t;FSD.flashSev=sev;FSD.flashT=time;toast(t,sev,2200,true);}
 const camNames=['CHASE','HOOD','INTERIOR','DRONE'];
-const $=id=>document.getElementById(id);
+const _dc=new Map();const $=id=>{let e=_dc.get(id);if(!e||!e.isConnected){e=document.getElementById(id);if(e)_dc.set(id,e);}return e;};   // v8.1: cached lookups
 let useMph=false;try{useMph=localStorage.getItem('slowroads.unit')==='mph';}catch(e){}
 let UF=useMph?0.621371:1,UL=useMph?'mph':'km/h';
 const su=k=>Math.round(k*UF)+' '+UL;
@@ -2877,7 +2879,6 @@ function startGame(relax){
   $('start').classList.add('gone');
   initAudio();
   if(relax)setAuto(true);
-  setKb(true);kbAuto=setTimeout(()=>setKb(false),10000);
 }
 window.addEventListener('resize',()=>{
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -3575,7 +3576,7 @@ function updateCar(dt){
    Camera
    ===================================================================== */
 const camState={h:0,y:0,look:new THREE.Vector3(),off:new THREE.Vector3(20,8,0),droneA:0,init:false};
-const camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+const _sv1=new THREE.Vector3(),_sv2=new THREE.Vector3(),camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 let fovT=66;
 const orb={yaw:0,pitch:0,drag:false,idle:0,ret:false,lx:0,ly:0};
 window.addEventListener('contextmenu',e=>e.preventDefault());
@@ -3638,7 +3639,7 @@ function updateCamera(dt){
   }else{
     camState.droneA+=dt*0.10;
     const a=camState.droneA,R=20+8*Math.sin(a*0.6),H=7+5*Math.sin(a*0.43+1);
-    camState.off.lerp(new THREE.Vector3(Math.cos(a)*R,H,Math.sin(a)*R),camState.init?1-Math.exp(-dt*1.5):1);
+    camState.off.lerp(_sv1.set(Math.cos(a)*R,H,Math.sin(a)*R),camState.init?1-Math.exp(-dt*1.5):1);
     const cx=car.x+Math.sin(car.h)*10+camState.off.x,cz=car.z+Math.cos(car.h)*10+camState.off.z;
     const gy=groundAt(cx,cz,car.idx).y+2;
     camera.position.set(cx,Math.max(car.y+camState.off.y,gy),cz);
@@ -3653,7 +3654,7 @@ function updateCamera(dt){
     camera.zoom=Math.abs(camera.zoom-zoomT)<0.002?zoomT:lerp(camera.zoom,zoomT,Math.min(1,dt*9));
     camera.updateProjectionMatrix();
   }
-  const cv=new THREE.Vector3().copy(camera.position).sub(prevCam).divideScalar(Math.max(dt,1e-3));
+  const cv=_sv2.copy(camera.position).sub(prevCam).divideScalar(Math.max(dt,1e-3));
   camVel.lerp(cv,0.2);
 }
 
@@ -4395,6 +4396,7 @@ fitTesla();
 
   /* ---------- planar reflection for the wet road ---------- */
   const vcam=new THREE.PerspectiveCamera(),Nv=new THREE.Vector3(0,1,0),RPv=new THREE.Vector3(),CPv=new THREE.Vector3(),LKv=new THREE.Vector3(),TGv=new THREE.Vector3(),VWv=new THREE.Vector3(),ROT=new THREE.Matrix4(),clipP=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const _spv=new THREE.Vector3();
   function reflPass(){
     if(GFX.uWet.value<0.07){GFX.uReflOn.value=0;return;}
     GFX.uReflOn.value=1;
@@ -4413,7 +4415,7 @@ fitTesla();
     const hid=[];
     chunks.forEach(ch=>{for(let i=1;i<=2;i++){const m=ch.meshes[i];if(m&&m.visible){m.visible=false;hid.push(m);}}});
     const rv=rain.visible,bv=bolt.visible;rain.visible=false;bolt.visible=false;
-    const sp=skyGroup.position.clone();skyGroup.position.copy(vcam.position);
+    const sp=_spv.copy(skyGroup.position);skyGroup.position.copy(vcam.position);
     renderer.clippingPlanes=[clipP];renderer.shadowMap.autoUpdate=false;
     renderer.setRenderTarget(reflRT);renderer.render(scene,vcam);
     renderer.setRenderTarget(null);renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=true;
