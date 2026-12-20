@@ -53,6 +53,9 @@ const highlightsByVersion = {
   '2.6.2': [
     'Change the Model X plate text to ItsEv.',
     'Make the plate smaller, black with gold lettering, and styled to blend into the bumper.'
+  ],
+  '2.6.3': [
+    'Set the front Tesla plate to ItsEv and the rear plate to SCIADEV.'
   ]
 };
 const highlights = highlightsByVersion[version];

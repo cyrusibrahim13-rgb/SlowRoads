@@ -2219,24 +2219,26 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
 function vizApply(){if(VZ.ok)VZ.apply();}
 function loadTeslaModelX(){
   if(!THREE.GLTFLoader){console.error('Tesla Model X GLB loader is unavailable.');return;}
-  const plateCanvas=document.createElement('canvas');plateCanvas.width=512;plateCanvas.height=128;
-  const plateCtx=plateCanvas.getContext('2d');
-  const plateShape=(x,y,w,h,r)=>{
-    plateCtx.beginPath();plateCtx.roundRect(x,y,w,h,r);
+  const makePlateTexture=text=>{
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    const shape=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
+    const fill=ctx.createLinearGradient(0,0,0,128);
+    fill.addColorStop(0,'#202124');fill.addColorStop(0.45,'#090a0b');fill.addColorStop(1,'#151617');
+    shape(4,4,504,120,18);ctx.fillStyle=fill;ctx.fill();
+    shape(6,6,500,116,16);ctx.strokeStyle='rgba(190,157,91,.58)';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#b9b9b2';
+    for(const x of [30,482]){ctx.beginPath();ctx.arc(x,64,5,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#070808';ctx.beginPath();ctx.arc(30,63,2,0,Math.PI*2);ctx.arc(482,63,2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d9bb78';ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
+    ctx.font=`600 ${text.length>6?62:74}px Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(text,256,65);
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    const texture=new THREE.CanvasTexture(canvas);
+    if(THREE.SRGBColorSpace)texture.colorSpace=THREE.SRGBColorSpace;
+    return texture;
   };
-  const plateFill=plateCtx.createLinearGradient(0,0,0,128);
-  plateFill.addColorStop(0,'#202124');plateFill.addColorStop(0.45,'#090a0b');plateFill.addColorStop(1,'#151617');
-  plateShape(4,4,504,120,18);plateCtx.fillStyle=plateFill;plateCtx.fill();
-  plateShape(6,6,500,116,16);plateCtx.strokeStyle='rgba(190,157,91,.58)';plateCtx.lineWidth=3;plateCtx.stroke();
-  plateCtx.fillStyle='#b9b9b2';
-  for(const x of [30,482]){plateCtx.beginPath();plateCtx.arc(x,64,5,0,Math.PI*2);plateCtx.fill();}
-  plateCtx.fillStyle='#070808';plateCtx.beginPath();plateCtx.arc(30,63,2,0,Math.PI*2);plateCtx.arc(482,63,2,0,Math.PI*2);plateCtx.fill();
-  plateCtx.fillStyle='#d9bb78';plateCtx.shadowColor='rgba(0,0,0,.9)';plateCtx.shadowBlur=3;plateCtx.shadowOffsetY=1;
-  plateCtx.font='600 74px Arial,sans-serif';plateCtx.textAlign='center';plateCtx.textBaseline='middle';
-  plateCtx.fillText('ItsEv',256,65);
-  plateCtx.shadowColor='transparent';plateCtx.shadowBlur=0;plateCtx.shadowOffsetY=0;
-  const plateTexture=new THREE.CanvasTexture(plateCanvas);
-  if(THREE.SRGBColorSpace)plateTexture.colorSpace=THREE.SRGBColorSpace;
+  const plateTextures={front:makePlateTexture('ItsEv'),rear:makePlateTexture('SCIADEV')};
   new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
     let paintMaterial=null;
     [car.models.car,VZ.models&&VZ.models.car].filter(Boolean).forEach(M=>{
@@ -2253,11 +2255,16 @@ function loadTeslaModelX(){
         if(paint)paintMaterial=paint;
       });
       M.group.add(model);M.asset=model;
-      const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.58,0.145),new THREE.MeshStandardMaterial({
-        map:plateTexture,side:THREE.DoubleSide,roughness:0.72,metalness:0.18
-      }));
-      plate.name='ItsEv license plate';plate.position.set(0,0.68,-2.49);plate.rotation.y=Math.PI;
-      plate.renderOrder=4;plate.castShadow=true;plate.receiveShadow=true;M.group.add(plate);M.licensePlate=plate;
+      const addPlate=(side,text,z,rotationY)=>{
+        const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.58,0.145),new THREE.MeshStandardMaterial({
+          map:plateTextures[side],side:THREE.DoubleSide,roughness:0.72,metalness:0.18
+        }));
+        plate.name=text+' '+side+' license plate';plate.position.set(0,0.68,z);plate.rotation.y=rotationY;
+        plate.renderOrder=4;plate.castShadow=true;plate.receiveShadow=true;M.group.add(plate);
+        return plate;
+      };
+      M.frontLicensePlate=addPlate('front','ItsEv',-2.49,Math.PI);
+      M.rearLicensePlate=addPlate('rear','SCIADEV',2.49,0);
     });
     if(paintMaterial){car.bodyMat=paintMaterial;paintMaterial.color.set(cust.body);}
     updateViewVis();vizApply();
