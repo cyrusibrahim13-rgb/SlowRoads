@@ -9,10 +9,12 @@
 <meta name="theme-color" content="#000000">
 <title>SlowRoads: Endless Driving</title>
 <!-- v8.3: mobile / touch layout. New button left of the FPS counter switches between the desktop (keyboard) layout and a touch layout for phones and tablets: steering pad, gas + brake pedals, quick actions (handbrake, FSD, camera, sport, reset) and a More sheet (signals, lights, cruise, CHILL, vehicle, tuning, graphics, units, sound). The HUD is compacted for small screens with safe-area support; touch devices start in the mobile layout and the choice is remembered. -->
+<!-- v8.3: touch-drag orbits the camera in the mobile layout; "May cause lag on older devices" pill on the start page; the layout now switches itself (a key press -> desktop, a screen tap -> mobile) with a notification, no more prompts. -->
+<!-- v8.3 (cont.): the right-hand cards (map / ETA / music / park preview) have a locked width of 312px on desktop (never changes with window size) so the Frunk / Trunk button row fits the card like the reference screenshot. -->
 <!-- v8.2: redesigned park preview (fits the whole car, no road flash on P/D), minimal RPM/power gauge, music card under the ETA card, one pill popup style under the title, translucent menus clear of the taskbar, title pill opens GitHub, battery/clock/weather pill on the taskbar, translucent Inter start page with GitHub link, map scenery reaches the edges, proximity sensors drawn in the real game. -->
 <!-- v8.1 (perf): cached DOM lookups, no per-frame vector allocations in camera/reflection code, skip unchanged style writes on the card view (visuals unchanged).
      v8.1: CHILL gear label now matches P/R/N/D text size; shortcuts popup no longer opens at game start.
-     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.2" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
+     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.3" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
      v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
      v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
      v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
@@ -885,10 +887,10 @@ body.mobile #tesla #sigBar{display:flex;height:42px;padding:0 4px;gap:0;border-r
 body.mobile #tesla #sigBar button,body.mobile #tesla #sigBar #beltDr{width:34px;height:40px;border-radius:10px;touch-action:manipulation}
 body.mobile #tesla #sigBar button svg{width:22px;height:19px}
 
-/* ---- v8.2: guard overlays (portrait warning, small-screen notice, touch-layout offer): blurred cover, game paused underneath ---- */
-#rotateWarn,#smallWarn,#touchAsk{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:24px;
+/* ---- v8.2: guard overlays (portrait warning, small-screen notice): blurred cover, game paused underneath ---- */
+#rotateWarn,#smallWarn{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:24px;
   background:rgba(8,10,14,.5);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);touch-action:none;-webkit-user-select:none;user-select:none}
-#rotateWarn.show,#smallWarn.show,#touchAsk.show{display:flex}
+#rotateWarn.show,#smallWarn.show{display:flex}
 .gwCard{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;text-align:center;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
 .gwCard svg{width:64px;height:64px;color:#fff;margin-bottom:4px}
 .gwCard b{font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -904,6 +906,47 @@ body.mobile #tesla #sigBar button svg{width:22px;height:19px}
 #rotateWarn b{font-size:20px;font-weight:600;letter-spacing:-.02em}
 #rotateWarn span{font-size:14px;line-height:1.45;color:rgba(255,255,255,.72)}
 @keyframes rwTurn{0%,15%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+/* ---- v8.3: lag warning pill (bottom-left of the start page) + touch-drag camera ---- */
+#lagPill{position:absolute;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 11px;border-radius:17px;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12.5px;font-weight:500;letter-spacing:-.01em;line-height:1;color:#ffd96a;white-space:nowrap;
+  background:rgba(255,196,0,.16);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
+  box-shadow:inset 0 0 0 1px rgba(255,205,60,.4),0 6px 18px rgba(0,0,0,.2);pointer-events:none;-webkit-user-select:none;user-select:none;animation:stIn 1.2s .6s ease both}
+#lagPill svg{width:16px;height:16px;flex:none}
+body.mobile canvas#c{touch-action:none}
+/* v8.3: when a short window pushes the right-hand cards up into the top menu buttons, they blur and slide underneath (the buttons stay on top, z-index 30).
+   Three stacked blur layers (light / medium / strong) with staggered fades give a gradual blur; it runs to the right edge of the page and well to the left of the cards. */
+#cardFade{position:absolute;top:0;right:0;left:0;height:0;z-index:20;pointer-events:none;visibility:hidden;--o:0}
+#cardFade.on{visibility:visible}
+/* v8.3: desktop: the right-hand cards scroll (wheel / drag) when the window is too short for all of them. The column keeps the same 24px right and 88px bottom margins
+   (30px of padding just gives the card shadows room). Default = scrolled to the very top (first card just below the top buttons); scrolling down slides the cards up under them. */
+body:not(.mobile) #tesla #rightCol{box-sizing:border-box;right:-6px;bottom:58px;width:calc(460px*var(--ms) + 60px);padding:0 30px 30px;max-height:calc(100% - 58px);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+body:not(.mobile) #tesla #rightCol::-webkit-scrollbar{display:none;width:0;height:0}
+body:not(.mobile) #tesla #rightCol.scr{padding-top:76px}
+body:not(.mobile) #tesla #rightCol>#navCard,body:not(.mobile) #tesla #rightCol>#musicCard,body:not(.mobile) #tesla #rightCol>.tsFrame>#tsScreen2{pointer-events:auto}   /* every card catches the wheel / drag, driving or parked */
+body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol>#navCard,body:not(.mobile) #tesla #rightCol>#musicCard,body:not(.mobile) #tesla #rightCol>.tsFrame>#tsScreen2{flex:none}
+#cardFade i{position:absolute;top:0;right:0;left:0;display:block;opacity:var(--o);
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 50px),var(--vm);mask-image:linear-gradient(to right,transparent 0,#000 50px),var(--vm);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+#cardFade i:nth-child(1){height:170px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);--vm:linear-gradient(to bottom,#000 0,rgba(0,0,0,.6) 35%,transparent 100%)}
+#cardFade i:nth-child(2){height:125px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);--vm:linear-gradient(to bottom,#000 0,rgba(0,0,0,.55) 40%,transparent 100%)}
+#cardFade i:nth-child(3){height:86px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);--vm:linear-gradient(to bottom,#000 0,rgba(0,0,0,.5) 45%,transparent 100%)}
+/* v8.3: bottom "more below" hint: blur over the taskbar edge + a down arrow, only while cards are cut off at the bottom */
+#cardMore{position:absolute;bottom:64px;right:0;left:0;height:0;z-index:25;pointer-events:none;visibility:hidden;transition:visibility 0s linear .4s}
+#cardMore.on{visibility:visible;transition-delay:0s}
+/* v8.3: fade the blur layers + arrow individually (opacity on #cardMore itself would stop their backdrop-filter from rendering mid-transition and make the blur pop in) */
+#cardMore i,#cardMore b{opacity:0;transition:opacity .4s ease}
+#cardMore.on i,#cardMore.on b{opacity:1}
+#cardMore i{position:absolute;bottom:0;right:0;left:0;display:block;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 50px),var(--vm);mask-image:linear-gradient(to right,transparent 0,#000 50px),var(--vm);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+#cardMore i:nth-child(1){height:120px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);--vm:linear-gradient(to top,#000 0,rgba(0,0,0,.6) 35%,transparent 100%)}
+#cardMore i:nth-child(2){height:90px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);--vm:linear-gradient(to top,#000 0,rgba(0,0,0,.55) 40%,transparent 100%)}
+#cardMore i:nth-child(3){height:62px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);--vm:linear-gradient(to top,#000 0,rgba(0,0,0,.5) 45%,transparent 100%)}
+#cardMore b{position:absolute;bottom:8px;width:30px;height:30px;margin-left:-15px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:none;border:0;pointer-events:auto;cursor:pointer}
+#cardMore b:hover{opacity:.75}
+#cardMore b svg{width:18px;height:18px}
+@keyframes cmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 </style>
 </head>
 <body>
@@ -912,7 +955,9 @@ body.mobile #tesla #sigBar button svg{width:22px;height:19px}
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.2</span></div>
+  <div id="cardFade"><i></i><i></i><i></i></div>
+  <div id="cardMore"><i></i><i></i><i></i><b title="More below" aria-label="Scroll down for more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b></div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.3</span></div>
   <div id="topRight">
   <button id="layoutBtn" type="button" title="Switch to the mobile (touch) layout" aria-label="Switch to the mobile (touch) layout">
     <svg class="icoM" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg>
@@ -1216,13 +1261,14 @@ body.mobile #tesla #sigBar button svg{width:22px;height:19px}
 </div>
 
 <div id="start">
-  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.2</span></h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.3</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
     <button id="goDrive">begin</button>
     <button id="goRelax">or relax on FSD</button>
   </div>
+  <div id="lagPill" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21.2h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.2"/><path d="M12 17.1v.01"/></svg><span>May cause lag on older devices</span></div>
   <a id="ghLink" href="https://github.com/cyrusibrahim13-rgb/SlowRoads" target="_blank" rel="noopener noreferrer" aria-label="SlowRoads on GitHub" title="SlowRoads on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
 </div>
 <div id="rotateWarn" role="alertdialog" aria-live="assertive" aria-label="Please rotate your device">
@@ -1238,14 +1284,6 @@ body.mobile #tesla #sigBar button svg{width:22px;height:19px}
     <b>Screen too small</b>
     <span>The game is paused because this window is too small for the desktop layout. Enlarge the window, or switch to the mobile layout.</span>
     <div class="gwBtns"><button id="smallSwitch" class="pri" type="button">Switch to mobile layout</button></div>
-  </div>
-</div>
-<div id="touchAsk" role="alertdialog" aria-live="assertive" aria-label="Switch to mobile layout?">
-  <div class="gwCard">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
-    <b>Touchscreen detected</b>
-    <span>Would you like to switch to the mobile layout with on-screen touch controls?</span>
-    <div class="gwBtns"><button id="touchNo" type="button">Keep desktop</button><button id="touchYes" class="pri" type="button">Switch to mobile</button></div>
   </div>
 </div>
 <div id="loading">GENERATING ROAD…</div>
@@ -3624,6 +3662,15 @@ function updateCar(dt){
   const kUp=keys.w,kDn=keys.s,kL=keys.a,kR=keys.d,hb=!!keys.space;
   if((kL||kR||kUp||kDn)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
   let thr=kUp?1:0,brk=kDn?1:0,st=(kR?1:0)-(kL?1:0);
+  {  // v8.3: the right-hand cards that were scrolled down glide back up 1 s after the driver starts steering / using the pedals by hand (never during FSD).
+     // The 1 s countdown starts at the first manual input and completes even if the key is released (a quick steering tap counts); FSD engaging cancels it.
+    const man=(kL||kR||kUp||kDn)&&(!auto||AP.wait),U=updateCar;
+    if(!man)U._mD=false;else if(!U._mD&&U._mT==null)U._mT=time;
+    if(U._mT!=null){
+      if(auto&&!AP.wait)U._mT=null;
+      else if(time-U._mT>=1){U._mT=null;U._mD=man;const rc=$('rightCol');if(rc&&rc.scrollTop>0)rc.scrollTo({top:0,behavior:'smooth'});}
+    }
+  }
   if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
     if(!kUp&&!kDn){
       if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
@@ -3807,6 +3854,26 @@ window.addEventListener('mousemove',e=>{if(!orb.drag)return;
   orb.yaw+=(e.clientX-orb.lx)*0.006;orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.6,1.1);orb.lx=e.clientX;orb.ly=e.clientY;});
 window.addEventListener('mouseup',e=>{if(e.button===2&&orb.drag){orb.drag=false;orb.idle=0;}});
 window.addEventListener('dblclick',e=>{if(e.target===canvas){orb.drag=false;orb.ret=true;}});
+/* v8.3: mobile layout: drag a finger across the game view to look around the car (double-tap recentres) */
+(function(){
+  let id=null,t0=0,mv=0,lastTap=0;
+  window.addEventListener('pointerdown',e=>{
+    if(!MOBILE||id!==null||e.button!==0||e.target!==canvas)return;
+    id=e.pointerId;orb.drag=true;orb.ret=false;orb.lx=e.clientX;orb.ly=e.clientY;t0=performance.now();mv=0;
+  });
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;
+    const dx=e.clientX-orb.lx,dy=e.clientY-orb.ly;mv+=Math.abs(dx)+Math.abs(dy);
+    orb.yaw+=dx*0.006;orb.pitch=clamp(orb.pitch+dy*0.005,-0.6,1.1);orb.lx=e.clientX;orb.ly=e.clientY;
+  });
+  const end=e=>{
+    if(e.pointerId!==id)return;
+    id=null;orb.drag=false;orb.idle=0;
+    const n=performance.now();
+    if(mv<10&&n-t0<300){if(n-lastTap<350){orb.ret=true;lastTap=0;}else lastTap=n;}   // double-tap: back behind the car
+  };
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+})();
 /* ---- v3.3 zoom control ---- */
 let zoomT=1;const ZMIN=0.5,ZMAX=2,ZSTEP=0.1;
 function setZoom(z){
@@ -4275,13 +4342,50 @@ function setGauge(g,f){
 let TSK=1;
 function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
-  const ms=MOBILE?clamp(Math.min(W*0.26/460,H*0.34/396),0.26,0.42):clamp(Math.min(W*0.26/460,H*0.4/460,(H-440)/396),0.36,0.95);   // map card scale (460 x 396 design px)
+  const ms=MOBILE?clamp(Math.min(W*0.26/460,H*0.34/396),0.26,0.42):0.68;   // v8.3: desktop cards are locked at 312px wide (460 x .68) whatever the window size, so the park-card row (powertrain icon, Frunk, Trunk) always sits with even side margins
+     // map card scale (460 x 396 design px)
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
   TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
   if(VZ.ok)VZ.resize(Math.round(W*dpr),Math.round(H*dpr),dpr);   // the 3D view spans the whole viewport
 }
 window.addEventListener('resize',fitTesla);
+/* v8.3: blur band over the top of the right-hand cards: it fades in as the cards rise toward / under the top menu buttons */
+function cardFade(){
+  const f=$('cardFade'),rc=$('rightCol');if(!f||!rc)return;
+  if(MOBILE){if(f._on){f._on=false;f.classList.remove('on');}if(rc._scr){rc._scr=false;rc.classList.remove('scr');}return;}
+  // scrolling column: only when the cards no longer fit above the taskbar gap (padding-independent test)
+  const padT=rc._scr?76:0,ovf=(rc.scrollHeight-padT)>innerHeight-58-76;   // reserve the 76px button clearance so scroll mode engages before the top card reaches the buttons
+  if(ovf!==rc._scr){rc._scr=ovf;rc.classList.toggle('scr',ovf);rc.scrollTop=0;VZ._rt=1;}   // default: scrolled to the very top (first card just below the buttons)
+  const first=$('tsScreen2'),top=first?first.getBoundingClientRect().top:999;
+  const o=clamp((70-top)/30,0,1);   // blur only once cards actually slide up under the buttons
+  const r=rc.getBoundingClientRect();
+  const L=Math.max(0,r.left-20).toFixed(0)+'px';if(f._l!==L){f._l=L;f.style.left=L;}   // starts a little left of the cards, runs to the right edge of the page
+  const on=o>0.01;if(on!==f._on){f._on=on;f.classList.toggle('on',on);}
+  const os=on?o.toFixed(2):'0';if(f._o!==os){f._o=os;f.style.setProperty('--o',os);}
+  // v8.3: when the car starts moving while the cards are scrolled down, scroll them back to the top 1 s after the movement begins (once per start; stopping re-arms it)
+  const mv=Math.abs(car.vf)>0.5;
+  if(!mv){rc._mvT=0;}
+  else if(!rc._mvT){rc._mvT=performance.now();rc._mvDone=false;}
+  else if(!rc._mvDone&&performance.now()-rc._mvT>=1000){rc._mvDone=true;if(rc._scr&&rc.scrollTop>0)rc.scrollTo({top:0,behavior:'smooth'});}
+  // bottom hint: only while the column scrolls and cards are still cut off below
+  const m=$('cardMore');
+  if(m){const more=!!rc._scr&&rc.scrollHeight-rc.scrollTop-rc.clientHeight>36;
+    if(more!==m._on){m._on=more;m.classList.toggle('on',more);}
+    if(more){const a=m.querySelector('b'),cx=(r.left+r.width/2-parseFloat(L)).toFixed(0)+'px';if(m._cx!==cx){m._cx=cx;a.style.left=cx;}
+      if(m._l!==L){m._l=L;m.style.left=L;}
+      if(!a._h){a._h=1;a.addEventListener('click',()=>rc.scrollBy({top:rc.clientHeight*.6,behavior:'smooth'}));}}}
+}
+window.addEventListener('resize',cardFade);setInterval(cardFade,150);
+/* v8.3: scroll the cards with the wheel anywhere over the column, also while driving (the 3D car view / game canvas sit on top of parts of it and would swallow the wheel) */
+window.addEventListener('wheel',e=>{
+  const rc=$('rightCol');if(MOBILE||!rc||!rc._scr||e.ctrlKey||rc.contains(e.target))return;
+  const t=e.target;if(!(t===canvas||(t.id&&/^(vizCv|tsBgDrive|tsBgPark|vizWarn|stopTxt)$/.test(t.id))||(t.closest&&t.closest('.plbl'))))return;
+  const r=rc.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+  const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*r.height:e.deltaY,before=rc.scrollTop;
+  rc.scrollTop+=d;if(rc.scrollTop!==before)e.preventDefault();
+},{passive:false});
+$('rightCol').addEventListener('scroll',()=>{const rc=$('rightCol');VZ._rt=1;cardFade();},{passive:true});   // the 3D card / labels re-read the card's position as it scrolls
 
 /* ---------------- procedural map tiles (neighbourhood streets, parks, water) ---------------- */
 const MCOL={
@@ -4812,7 +4916,7 @@ requestAnimationFrame(frame);
   new MutationObserver(()=>{VZ._rt=1;}).observe($('tesla'),{attributes:true,attributeFilter:['class']});
 
   /* ---- the switch ---- */
-  function setMobile(on,silent){
+  function setMobile(on,silent,msg){
     if(!silent){body.classList.add('switching');setTimeout(()=>body.classList.remove('switching'),120);}
     MOBILE=!!on;body.classList.toggle('mobile',MOBILE);
     releaseAll();closeMore();
@@ -4821,7 +4925,7 @@ requestAnimationFrame(frame);
     $('swGo').textContent=MOBILE?'Continue FSD':'Continue FSD (Enter)';$('swOff').textContent=MOBILE?'Turn FSD off':'Turn FSD off (F)';
     try{localStorage.setItem('slowroads.layout',MOBILE?'mobile':'desktop');}catch(e){}
     fitTesla();VZ._rt=1;hudForce=true;if(MOBILE)sync();
-    if(!silent)toast(MOBILE?'Mobile layout: touch controls on':'Desktop layout: keyboard controls');
+    if(!silent)toast(msg||(MOBILE?'Mobile layout: touch controls on':'Desktop layout: keyboard controls'));
   }
   layoutBtn.addEventListener('click',()=>{setMobile(!MOBILE);layoutBtn.blur();});
 
@@ -4834,7 +4938,7 @@ requestAnimationFrame(frame);
   setMobile(pref?pref==='mobile':coarse,true);
 
   /* ---- v8.2: guards ---- */
-  const rotW=$('rotateWarn'),smW=$('smallWarn'),tAsk=$('touchAsk');
+  const rotW=$('rotateWarn'),smW=$('smallWarn');
   const isPortrait=()=>innerHeight>innerWidth;
   const tooSmall=()=>!MOBILE&&!isPortrait()&&(innerWidth<960||innerHeight<540);   // desktop layout no longer fits
   function guards(){
@@ -4846,17 +4950,10 @@ requestAnimationFrame(frame);
   $('smallSwitch').addEventListener('click',()=>{setMobile(true);guards();});
   layoutBtn.addEventListener('click',()=>setTimeout(guards,0));
 
-  /* touch detected while the desktop layout is up: offer the touch layout (blurred, paused) */
-  let asked=false;
-  function offerTouch(){
-    if(asked||MOBILE)return;asked=true;
-    tAsk.classList.add('show');setHold('touchAsk',true);
-  }
-  const closeAsk=()=>{tAsk.classList.remove('show');setHold('touchAsk',false);};
-  $('touchYes').addEventListener('click',()=>{closeAsk();setMobile(true);guards();});
-  $('touchNo').addEventListener('click',()=>{closeAsk();});
-  if(!MOBILE&&(navigator.maxTouchPoints||0)>0&&coarse)offerTouch();
-  window.addEventListener('touchstart',offerTouch,{once:true,passive:true});
+  /* v8.3: the layout follows the last input: a tap / touch -> mobile layout, a key press -> desktop layout (notification, no prompt) */
+  function autoSwitch(on,msg){if(MOBILE===on)return;setMobile(on,false,msg);guards();}
+  window.addEventListener('keydown',e=>{if(e.key==='Unidentified')return;autoSwitch(false,'Switched to desktop layout: keyboard detected');},true);
+  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')autoSwitch(true,'Switched to mobile layout: touch detected');},true);
   guards();
 })();
 
