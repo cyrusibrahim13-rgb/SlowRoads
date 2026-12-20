@@ -131,9 +131,9 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 .chk input,input[type=range]{accent-color:#5ff2ff}
 #toast{font-family:Orbitron,Rajdhani,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase}
 #carPanel{max-height:calc(100vh - 100px);overflow-y:auto}
-.vtypes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vtypes{display:flex;gap:8px}
 .vtypes button{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#e6fdff;
-    background:rgba(95,242,255,.07);border:1px solid rgba(95,242,255,.25);border-radius:10px;padding:0;
+    width:58px;background:rgba(95,242,255,.07);border:1px solid rgba(95,242,255,.25);border-radius:10px;padding:0;
     transition:background .2s,box-shadow .2s,transform .15s}
 .vtypes button svg{width:58%;height:58%;pointer-events:none}
 .vtypes button:hover{background:rgba(95,242,255,.2);transform:translateY(-1px)}
@@ -472,7 +472,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <span id="chipCruise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l4.6-4.6"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="cruiseNum">100</b><small>CRUISE</small></span>
     <span id="chipMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l5.2-2.6"/><path d="M19.6 7.2 17.4 9"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="maxNum">100</b><small>MAX</small></span></div></div>
   <div id="chips">
-    <span id="chipAuto" data-act="ap" title="FSD (F)">FSD</span><span id="chipBoost" data-act="boost" title="Sport boost (Shift)">SPORT</span><span id="chipCam" title="Fixed rear view">REAR</span><span id="chipPwr">GAS</span><span id="regen" class="hidden" title="Power / regeneration"><i id="rgReg"></i><i id="rgPwr"></i><u></u><b id="rgThumb"></b></span>
+    <span id="chipAuto" data-act="ap" title="FSD (F)">FSD</span><span id="chipBoost" data-act="boost" title="Sport boost (Shift)">SPORT</span><span id="chipCam" data-act="cam" title="Switch to front camera view">REAR</span><span id="chipPwr">GAS</span><span id="regen" class="hidden" title="Power / regeneration"><i id="rgReg"></i><i id="rgPwr"></i><u></u><b id="rgThumb"></b></span>
   </div>
   <svg class="gauge dr" id="gTach" viewBox="0 0 200 200"></svg>
   <svg class="gauge dr" id="gSpd" viewBox="0 0 200 200"></svg>
@@ -578,12 +578,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="vtypes" id="vtypes">
       <button data-v="car" title="Tesla Model X" aria-label="Tesla Model X">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3.2l1.7-4.1A2 2 0 0 1 6.5 7.4h11a2 2 0 0 1 1.8 1.3L21 12.8V16a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.8H6.2v.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.2 12.6h17.6"/><circle cx="7.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="16.8" cy="14.2" r=".7" fill="currentColor"/></svg>
-      </button>
-      <button data-v="truck" title="Truck" aria-label="Truck">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 6.2h11.4V16H1.8z"/><path d="M13.2 9.4h4.3l3.5 3.3V16h-7.8"/><path d="M15.2 9.4v3.3h5.6"/><circle cx="6.2" cy="17.2" r="1.9" fill="#0b1620"/><circle cx="17.2" cy="17.2" r="1.9" fill="#0b1620"/></svg>
-      </button>
-      <button data-v="moto" title="Motorcycle" aria-label="Motorcycle">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.2" cy="16" r="3.3"/><circle cx="18.8" cy="16" r="3.3"/><path d="M5.2 16l3.4-5.6h5.4l4.8 5.6"/><path d="M14.2 10.4l-.9-3.6h2.7"/><path d="M7 8.6h4.4"/><path d="M10.6 13.2h3.6"/></svg>
       </button>
     </div>
     <h4>Powertrain</h4>
@@ -2490,12 +2484,7 @@ const CDEF={body:'#d8432f',roof:'body',veh:'car',pt:'gas'};
 const cust=Object.assign({},CDEF);
 try{const s=JSON.parse(localStorage.getItem('slowroads.car')||'null');if(s)Object.assign(cust,s);}catch(e){}
 if(cust.roof!=='black')cust.roof='body';if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
-try{
-  if(!localStorage.getItem('slowroads.modelXDefaulted')){
-    if(cust.veh==='truck'){cust.veh='car';localStorage.setItem('slowroads.car',JSON.stringify(cust));}
-    localStorage.setItem('slowroads.modelXDefaulted','1');
-  }
-}catch(e){}
+if(cust.veh!=='car'){cust.veh='car';try{localStorage.setItem('slowroads.car',JSON.stringify(cust));}catch(e){}}
 const vehLabel=()=>VEH[cust.veh].name+' \u00b7 '+(cust.pt==='ev'?'Electric':'Gas');
 let shownVeh=null,shownPt=null,dashDirty=true;
 function applyVehicle(){
@@ -2619,6 +2608,38 @@ function resetCar(){
    - the speed profile looks ~250 m ahead and brakes early enough to take every bend inside the grip limit */
 const LANE_C=1.64,FSD_MAX=100*1.609344/3.6;   // v7.5: FSD speed ceiling, 100 mph in m/s
 const AP={msg:'',sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
+const FSD_LANE_SEGMENTS=64,FSD_LANE_SPACING=2.5,FSD_LANE_HALF=0.82;
+const fsdLaneGeometry=new THREE.BufferGeometry();
+const fsdLanePositions=new Float32Array((FSD_LANE_SEGMENTS+1)*6);
+const fsdLaneColors=new Float32Array((FSD_LANE_SEGMENTS+1)*6);
+const fsdLaneIndices=[];
+for(let i=0;i<FSD_LANE_SEGMENTS;i++){
+  const a=i*2,b=a+1,c=a+3,d=a+2;
+  fsdLaneIndices.push(a,b,c,a,c,d);
+}
+fsdLaneGeometry.setAttribute('position',new THREE.BufferAttribute(fsdLanePositions,3));
+fsdLaneGeometry.setAttribute('color',new THREE.BufferAttribute(fsdLaneColors,3));
+fsdLaneGeometry.setIndex(fsdLaneIndices);
+const fsdLaneMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.68,blending:THREE.AdditiveBlending,
+  depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+const fsdLaneMesh=new THREE.Mesh(fsdLaneGeometry,fsdLaneMaterial);
+fsdLaneMesh.frustumCulled=false;fsdLaneMesh.renderOrder=3;fsdLaneMesh.visible=false;scene.add(fsdLaneMesh);
+const fsdLaneColor=new THREE.Color();
+function updateFsdLane(){
+  fsdLaneMesh.visible=auto;
+  if(!auto)return;
+  ensurePoints(Math.ceil(car.idx+FSD_LANE_SEGMENTS*FSD_LANE_SPACING/STEP)+2);
+  for(let i=0;i<=FSD_LANE_SEGMENTS;i++){
+    const u=car.idx+i*FSD_LANE_SPACING/STEP,j=Math.floor(u),f=u-j,p=pts[j],q=pts[j+1],h=lerp(p.h,q.h,f);
+    const x=lerp(p.x,q.x,f),z=lerp(p.z,q.z,f),y=lerp(p.y,q.y,f)+0.07,nx=-Math.cos(h),nz=Math.sin(h);
+    const o=i*6;
+    fsdLanePositions[o]=x+nx*(LANE_C-FSD_LANE_HALF);fsdLanePositions[o+1]=y;fsdLanePositions[o+2]=z+nz*(LANE_C-FSD_LANE_HALF);
+    fsdLanePositions[o+3]=x+nx*(LANE_C+FSD_LANE_HALF);fsdLanePositions[o+4]=y;fsdLanePositions[o+5]=z+nz*(LANE_C+FSD_LANE_HALF);
+    fsdLaneColor.setHSL((i/FSD_LANE_SEGMENTS+time*0.08)%1,1,0.56);
+    for(let k=0;k<2;k++){const c=o+k*3;fsdLaneColors[c]=fsdLaneColor.r;fsdLaneColors[c+1]=fsdLaneColor.g;fsdLaneColors[c+2]=fsdLaneColor.b;}
+  }
+  fsdLaneGeometry.attributes.position.needsUpdate=true;fsdLaneGeometry.attributes.color.needsUpdate=true;
+}
 function apLanePt(u){            // point on the lane centre line at fractional point index u
   const i=Math.floor(u),f=u-i,p=pts[i],q=pts[i+1],h=lerp(p.h,q.h,f);
   return {x:lerp(p.x,q.x,f)-Math.cos(h)*LANE_C,z:lerp(p.z,q.z,f)+Math.sin(h)*LANE_C};
@@ -3167,12 +3188,24 @@ const camState={h:0,y:0,look:new THREE.Vector3(),off:new THREE.Vector3(20,8,0),d
 const camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 let fovT=66;
 const orb={yaw:0,pitch:0,drag:false,lx:0,ly:0};
+let frontView=false;
+function syncCameraView(){
+  const chip=$('chipCam');
+  if(!chip)return;
+  chip.textContent=frontView?'FRONT':'REAR';
+  chip.title='Switch to '+(frontView?'rear':'front')+' camera view';
+}
+function toggleCameraView(){
+  frontView=!frontView;orb.yaw=frontView?Math.PI:0;orb.pitch=0;camState.init=false;
+  syncCameraView();hudForce=true;toast(frontView?'Front camera':'Rear camera');
+}
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousedown',e=>{if(e.button===2&&e.target===canvas){orb.drag=true;orb.lx=e.clientX;orb.ly=e.clientY;}});
 window.addEventListener('mousemove',e=>{if(!orb.drag)return;
-  orb.yaw=clamp(orb.yaw+(e.clientX-orb.lx)*0.006,-1.05,1.05);orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.12,0.7);orb.lx=e.clientX;orb.ly=e.clientY;});
+  orb.yaw=clamp(orb.yaw+(e.clientX-orb.lx)*0.006,-Math.PI,Math.PI);orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.12,0.7);
+  frontView=Math.abs(orb.yaw)>Math.PI/2;syncCameraView();orb.lx=e.clientX;orb.ly=e.clientY;});
 window.addEventListener('mouseup',e=>{if(e.button===2)orb.drag=false;});
-window.addEventListener('dblclick',e=>{if(e.target===canvas)orb.yaw=orb.pitch=0;});
+window.addEventListener('dblclick',e=>{if(e.target===canvas){orb.yaw=orb.pitch=0;frontView=false;syncCameraView();}});
 /* ---- v3.3 zoom control ---- */
 let zoomT=1;const ZMIN=0.5,ZMAX=2,ZSTEP=0.1;
 function setZoom(z){
@@ -3732,6 +3765,7 @@ function stepBiome(d){setBiome(BIOME_IDS[(BIOME_IDS.indexOf(biome.id)+d+3)%3]);}
 const ACT={
   gear:el=>{setGear(el.dataset.g);hudForce=true;},
   ap:()=>setAuto(!auto),
+  cam:toggleCameraView,
   cancel:()=>{if(auto||cruiseOn){if(auto)setAuto(false,true);if(cruiseOn)setCruise(false,'FSD & cruise off');else toast('FSD off');}else toast('No active assists');},
   menu:()=>$('panel').classList.toggle('hidden'),search:()=>$('panel').classList.toggle('hidden'),
   unit:toggleUnit,
@@ -4040,6 +4074,7 @@ function frame(now){
   if(dt<=0)return;
   time+=dt;
   updateCar(dt);
+  updateFsdLane();
   updateDebris(dt);
   updateDrift(dt);
   updateChunks();

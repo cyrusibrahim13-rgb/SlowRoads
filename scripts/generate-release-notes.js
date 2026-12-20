@@ -40,6 +40,11 @@ const highlightsByVersion = {
   '2.5.9': [
     'Keep placeholder cabin geometry hidden when the Tesla Model X GLB is active.',
     'Add a clearly labeled custom paint color picker.'
+  ],
+  '2.6.0': [
+    'Remove truck and motorcycle options, leaving the Tesla Model X as the only vehicle.',
+    'Add a front/rear 3D camera toggle and full camera orbit.',
+    'Show an animated rainbow driving lane while FSD is active.'
   ]
 };
 const highlights = highlightsByVersion[version];
