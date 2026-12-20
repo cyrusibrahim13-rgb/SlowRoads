@@ -36,6 +36,10 @@ const highlightsByVersion = {
   ],
   '2.5.8': [
     'Remove overlapping placeholder-car parts around the Tesla Model X.'
+  ],
+  '2.5.9': [
+    'Keep placeholder cabin geometry hidden when the Tesla Model X GLB is active.',
+    'Add a clearly labeled custom paint color picker.'
   ]
 };
 const highlights = highlightsByVersion[version];
