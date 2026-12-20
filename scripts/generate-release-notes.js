@@ -33,6 +33,9 @@ const highlightsByVersion = {
   ],
   '2.5.7': [
     'Restore the red Tesla Model X 3D model in both vehicle views.'
+  ],
+  '2.5.8': [
+    'Remove overlapping placeholder-car parts around the Tesla Model X.'
   ]
 };
 const highlights = highlightsByVersion[version];

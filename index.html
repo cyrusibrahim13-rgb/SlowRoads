@@ -2226,7 +2226,7 @@ function loadTeslaModelX(){
   new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
     let paintMaterial=null;
     [car.models.car,VZ.models&&VZ.models.car].filter(Boolean).forEach(M=>{
-      const preserved=new Set([...M.heads,...M.tail,...M.rev,...M.sigL,...M.sigR,...M.spots,...M.evParts]);
+      const preserved=new Set(M.spots);
       M.spots.forEach(light=>{if(light.target)preserved.add(light.target);});
       preserved.forEach(object=>M.group.attach(object));
       M.group.children.forEach(child=>{if(!preserved.has(child))child.visible=false;});
