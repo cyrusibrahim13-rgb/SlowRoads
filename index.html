@@ -21,7 +21,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;
     font-family:"Inter","Segoe UI","Helvetica Neue",system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .glass{background:rgba(16,22,30,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     border:1px solid rgba(255,255,255,.14);border-radius:14px}
 #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
@@ -419,7 +419,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 </style>
 </head>
 <body>
-<canvas id="c" title="Right-click and drag to orbit the 3D scene; double-click to reset"></canvas>
+<canvas id="c" title="Drag to orbit around the car; double-click to reset"></canvas>
 <div id="flash"></div>
 
 <div id="hud">
@@ -2219,6 +2219,14 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
 function vizApply(){if(VZ.ok)VZ.apply();}
 function loadTeslaModelX(){
   if(!THREE.GLTFLoader){console.error('Tesla Model X GLB loader is unavailable.');return;}
+  const plateCanvas=document.createElement('canvas');plateCanvas.width=512;plateCanvas.height=128;
+  const plateCtx=plateCanvas.getContext('2d');
+  plateCtx.fillStyle='#f4f4ef';plateCtx.fillRect(0,0,512,128);
+  plateCtx.strokeStyle='#17191d';plateCtx.lineWidth=10;plateCtx.strokeRect(5,5,502,118);
+  plateCtx.fillStyle='#17191d';plateCtx.font='700 76px Arial,sans-serif';plateCtx.textAlign='center';plateCtx.textBaseline='middle';
+  plateCtx.fillText('SCIADEV',256,66);
+  const plateTexture=new THREE.CanvasTexture(plateCanvas);
+  if(THREE.SRGBColorSpace)plateTexture.colorSpace=THREE.SRGBColorSpace;
   new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
     let paintMaterial=null;
     [car.models.car,VZ.models&&VZ.models.car].filter(Boolean).forEach(M=>{
@@ -2235,6 +2243,11 @@ function loadTeslaModelX(){
         if(paint)paintMaterial=paint;
       });
       M.group.add(model);M.asset=model;
+      const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.195),new THREE.MeshBasicMaterial({
+        map:plateTexture,side:THREE.DoubleSide,toneMapped:false
+      }));
+      plate.name='SCIADEV license plate';plate.position.set(0,0.68,-2.44);plate.rotation.y=Math.PI;
+      plate.renderOrder=4;plate.castShadow=false;M.group.add(plate);M.licensePlate=plate;
     });
     if(paintMaterial){car.bodyMat=paintMaterial;paintMaterial.color.set(cust.body);}
     updateViewVis();vizApply();
@@ -3200,11 +3213,16 @@ function toggleCameraView(){
   syncCameraView();hudForce=true;toast(frontView?'Front camera':'Rear camera');
 }
 window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('mousedown',e=>{if(e.button===2&&e.target===canvas){orb.drag=true;orb.lx=e.clientX;orb.ly=e.clientY;}});
-window.addEventListener('mousemove',e=>{if(!orb.drag)return;
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
+  orb.drag=true;orb.lx=e.clientX;orb.ly=e.clientY;canvas.classList.add('dragging');
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+});
+canvas.addEventListener('pointermove',e=>{if(!orb.drag)return;
   orb.yaw=clamp(orb.yaw+(e.clientX-orb.lx)*0.006,-Math.PI,Math.PI);orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.12,0.7);
   frontView=Math.abs(orb.yaw)>Math.PI/2;syncCameraView();orb.lx=e.clientX;orb.ly=e.clientY;});
-window.addEventListener('mouseup',e=>{if(e.button===2)orb.drag=false;});
+const endCameraDrag=()=>{orb.drag=false;canvas.classList.remove('dragging');};
+canvas.addEventListener('pointerup',endCameraDrag);canvas.addEventListener('pointercancel',endCameraDrag);
 window.addEventListener('dblclick',e=>{if(e.target===canvas){orb.yaw=orb.pitch=0;frontView=false;syncCameraView();}});
 /* ---- v3.3 zoom control ---- */
 let zoomT=1;const ZMIN=0.5,ZMAX=2,ZSTEP=0.1;

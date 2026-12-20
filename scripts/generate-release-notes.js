@@ -45,6 +45,10 @@ const highlightsByVersion = {
     'Remove truck and motorcycle options, leaving the Tesla Model X as the only vehicle.',
     'Add a front/rear 3D camera toggle and full camera orbit.',
     'Show an animated rainbow driving lane while FSD is active.'
+  ],
+  '2.6.1': [
+    'Orbit the road-view camera with a mouse or touch drag.',
+    'Add a readable SCIADEV license plate to the Tesla Model X.'
   ]
 };
 const highlights = highlightsByVersion[version];
