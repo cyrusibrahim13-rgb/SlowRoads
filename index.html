@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
 <title>SlowRoads: Endless Driving</title>
+<!-- v8.3: mobile / touch layout. New button left of the FPS counter switches between the desktop (keyboard) layout and a touch layout for phones and tablets: steering pad, gas + brake pedals, quick actions (handbrake, FSD, camera, sport, reset) and a More sheet (signals, lights, cruise, CHILL, vehicle, tuning, graphics, units, sound). The HUD is compacted for small screens with safe-area support; touch devices start in the mobile layout and the choice is remembered. -->
 <!-- v8.2: redesigned park preview (fits the whole car, no road flash on P/D), minimal RPM/power gauge, music card under the ETA card, one pill popup style under the title, translucent menus clear of the taskbar, title pill opens GitHub, battery/clock/weather pill on the taskbar, translucent Inter start page with GitHub link, map scenery reaches the edges, proximity sensors drawn in the real game. -->
 <!-- v8.1 (perf): cached DOM lookups, no per-frame vector allocations in camera/reflection code, skip unchanged style writes on the card view (visuals unchanged).
      v8.1: CHILL gear label now matches P/R/N/D text size; shortcuts popup no longer opens at game start.
-     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.1" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
+     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.2" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
      v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
      v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
      v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
@@ -736,6 +741,169 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #bigPill .bVer{background:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
 
 #tesla #musicCard .mHead{padding-bottom:9px;margin-bottom:5px;border-bottom:1px solid var(--ln)}
+
+/* =====================================================================
+   v8.3 · layout switch (desktop keys <-> mobile touch)
+   ===================================================================== */
+#topRight{display:contents}
+#layoutBtn{position:absolute;right:300px;top:16px;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;z-index:30;
+  color:#fff;border:0;border-radius:14px;background:rgba(18,19,23,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+  font:inherit;transition:background .2s,box-shadow .2s}
+#layoutBtn:hover{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+#layoutBtn:active{background:rgba(255,255,255,.26)}
+#layoutBtn:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+#layoutBtn svg{width:20px;height:20px;pointer-events:none}
+#layoutBtn .icoD{display:none}
+body.mobile #layoutBtn .icoM{display:none}
+body.mobile #layoutBtn .icoD{display:block}
+#fpsCtl{width:80px;min-width:0}   /* fixed width so the layout button beside it can never overlap */
+
+/* =====================================================================
+   v8.3 · mobile / touch layout
+   ===================================================================== */
+#touchUI{display:none}
+body.mobile{
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --edge:14px;--sz:clamp(60px,min(14vw,23vh),92px);--qb:clamp(38px,5.2vw,50px);--fs:clamp(44px,12.5vh,70px);--tl:calc(var(--fs)*1.85 + 26px);--tsz:80px;--pw:min(52vw,380px);
+  touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;
+}
+@media (orientation:portrait){
+  body.mobile{--sz:clamp(64px,19vw,92px);--qb:46px;--tsz:84px;--pw:min(calc(100vw - 24px),400px)}
+}
+
+/* ---- top bar: [gear] ........ [brand] ........ [layout][fps][zoom][menu] ---- */
+body.mobile #topRight{display:flex;align-items:center;gap:8px;position:absolute;z-index:30;right:calc(12px + var(--sr));top:calc(10px + var(--st));pointer-events:none}
+body.mobile #topRight>*{position:static;right:auto;top:auto;height:40px;pointer-events:auto}
+body.mobile #menuBtn,body.mobile #layoutBtn{width:40px}
+body.mobile #fpsCtl{width:auto;min-width:62px;padding:0 10px}
+body.mobile #zoomCtl .zb{width:32px}
+body.mobile #zVal{min-width:46px;font-size:12px}
+body.mobile #hud #brand{top:calc(10px + var(--st));height:40px;padding:0 12px;gap:8px}
+body.mobile #brand .bVer{display:none}
+@media (max-width:899px){body.mobile #brand .bName{display:none}}
+@media (max-width:640px){body.mobile #zoomCtl{display:none}}
+@media (max-width:560px){body.mobile #hud #brand{display:none}}
+
+/* ---- gear selector becomes a small pill, status icons that are off take no room ---- */
+body.mobile #tesla #tsTop>*{top:calc(10px + var(--st))}
+body.mobile #tesla #tsGear{left:calc(12px + var(--sl));height:40px;padding:0 14px;gap:10px;border-radius:14px;background:rgba(18,19,23,.42);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+body.mobile #tesla .prnd{font-size:13px;letter-spacing:.06em;gap:2px}
+body.mobile #tesla .prnd b{display:inline-block;padding:11px 5px}
+body.mobile #tesla .apI:not(.on):not(.na):not(.tacc){display:none}
+
+/* ---- things that only make sense with a mouse / keyboard are replaced by the touch controls ---- */
+body.mobile #tesla #tsTask,body.mobile #tesla #volPop,body.mobile #tesla #navCard,body.mobile #tesla #musicCard,body.mobile #tesla #cardMedia,
+body.mobile #tesla #tsLock,body.mobile #tesla #tsProfile,body.mobile #tesla #chips,body.mobile #tesla #mapPill{display:none!important}
+
+/* ---- speed + RPM ring top-left, map card top-right ---- */
+body.mobile #tesla #leftCol{left:calc(12px + var(--sl));top:calc(58px + var(--st));width:auto;gap:6px}
+body.mobile #tesla #spd{font-size:var(--fs)}
+body.mobile #tesla #unit{font-size:11px;margin-top:4px;padding:2px 0}
+body.mobile #tesla #thr{width:88px;margin-top:8px}
+body.mobile #tesla #gTach{left:calc(var(--sl) + var(--tl));top:calc(58px + var(--st));bottom:auto;width:var(--tsz);height:var(--tsz)}
+body.mobile #tesla #rightCol{right:calc(12px + var(--sr));top:calc(58px + var(--st));bottom:auto;width:calc(460px*var(--ms))}
+body.mobile #tesla #tsScreen2{border-radius:16px}
+body.mobile #tesla #fsdPill{top:calc(58px + var(--st))}
+body.mobile #popStack{top:calc(58px + var(--st))}
+
+/* ---- parked: the car preview stays in the same top-right card (frunk / trunk live in the More sheet) ---- */
+body.mobile .plbl{display:none!important}
+
+/* ---- popups, menus and vehicle options: centred sheets that leave the pads reachable ---- */
+body.mobile #kbPanel,body.mobile #carPanel,body.mobile #tunePanel,body.mobile #gfxPanel,body.mobile #panel{
+  left:max(calc(12px + var(--sl)),calc(50vw - 170px));right:auto;width:min(340px,calc(100vw - 24px - var(--sl) - var(--sr)));transform-origin:bottom center;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.mobile #kbPanel,body.mobile #carPanel,body.mobile #tunePanel,body.mobile #gfxPanel{
+  bottom:calc(12px + var(--sb));max-height:calc(100vh - 24px - var(--st) - var(--sb));max-height:calc(100dvh - 24px - var(--st) - var(--sb))}
+body.mobile #panel{top:calc(58px + var(--st));max-height:calc(100vh - 70px - var(--st) - var(--sb));max-height:calc(100dvh - 70px - var(--st) - var(--sb));transform-origin:top center}
+body.mobile .pClose{width:36px;height:36px;margin:-18px -8px 0 8px}
+body.mobile .seg button,body.mobile .btn{padding:12px 8px;font-size:14px}
+body.mobile .chk{margin:12px 0;gap:10px}
+body.mobile .chk input{width:20px;height:20px}
+body.mobile input[type=range]{height:30px}
+body.mobile .sw button{width:34px;height:34px}
+body.mobile #carPanel input[type=color]{width:44px;height:34px}
+body.mobile #gfxPanel .gq button{padding:13px 14px}
+
+/* ---- touch controls ---- */
+body.mobile #touchUI{display:block;position:absolute;inset:0;z-index:25;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.mobile #touchUI *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tBtn{position:relative;display:flex;align-items:center;justify-content:center;width:var(--sz);height:var(--sz);padding:0;border:0;border-radius:calc(var(--sz)*.3);color:#fff;font:inherit;
+  background-color:rgba(18,19,23,.52);box-shadow:inset 0 0 0 1px rgba(255,255,255,.17),0 8px 22px rgba(0,0,0,.3);touch-action:none;cursor:pointer;
+  transition:transform .09s ease-out,background-color .12s,box-shadow .12s}
+.tBtn svg{width:44%;height:44%;pointer-events:none;flex:none}
+.tBtn.down{transform:scale(.94);background-color:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 3px 10px rgba(0,0,0,.3)}
+
+#tSteer{position:absolute;left:calc(var(--edge) + var(--sl));bottom:calc(var(--edge) + var(--sb));display:flex;gap:10px;pointer-events:auto;touch-action:none}
+#tSteer .tBtn{pointer-events:none}
+
+#tPedals{position:absolute;right:calc(var(--edge) + var(--sr));bottom:calc(var(--edge) + var(--sb));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.tPed{flex-direction:column;gap:7px;pointer-events:auto;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.12em;
+  background-image:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 2px,transparent 2px 11px)}
+.tPed span{opacity:.82;line-height:1}
+#tBrake{width:calc(var(--sz)*.88);height:calc(var(--sz)*1.12)}
+#tGas{width:var(--sz);height:calc(var(--sz)*1.55)}
+#tGas.down{background-color:rgba(62,106,225,.86);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 0 26px rgba(79,125,255,.5)}
+#tBrake.down{background-color:rgba(232,69,75,.82);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),0 0 26px rgba(232,69,75,.45)}
+
+#tQuick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--edge) + var(--sb));display:flex;gap:6px;pointer-events:none;max-width:calc(100vw - 2*var(--edge))}
+@media (orientation:portrait){#tQuick{bottom:calc(var(--edge) + var(--sb) + var(--sz)*1.55 + 14px);gap:8px}}
+.qBtn{width:var(--qb);height:var(--qb);flex:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;color:#fff;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  background:rgba(18,19,23,.52);box-shadow:inset 0 0 0 1px rgba(255,255,255,.17),0 6px 16px rgba(0,0,0,.28);transition:transform .09s ease-out,background .15s,box-shadow .15s,color .15s}
+.qBtn svg{width:50%;height:50%;pointer-events:none}
+.qBtn:active,.qBtn.down{transform:scale(.92);background:rgba(255,255,255,.3)}
+.qBtn.on{background:#3e6ae1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 18px rgba(79,125,255,.45)}
+#qBoost.on{background:#f0952a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 18px rgba(240,149,42,.45)}
+#qHand.down{background:#e8454b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 0 18px rgba(232,69,75,.5)}
+#qMore.on{background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(0,0,0,.28)}
+
+#tMore{position:absolute;left:50%;bottom:calc(var(--edge) + var(--sb) + var(--qb) + 12px);width:min(372px,calc(100vw - 28px - var(--sl) - var(--sr)));
+  max-height:calc(100vh - var(--st) - var(--sb) - var(--qb) - 110px);max-height:calc(100dvh - var(--st) - var(--sb) - var(--qb) - 110px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;border-radius:24px;pointer-events:auto;touch-action:pan-y;
+  background:rgba(18,19,23,.8);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.42);
+  opacity:0;visibility:hidden;transform:translate(-50%,10px) scale(.97);transform-origin:bottom center;transition:opacity .2s,transform .2s,visibility 0s .2s;scrollbar-width:none}
+#tMore::-webkit-scrollbar{display:none}
+#tMore.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .2s,transform .2s,visibility 0s}
+@media (orientation:landscape){#tMore{grid-template-columns:repeat(5,1fr);width:min(470px,calc(100vw - 28px - var(--sl) - var(--sr)))}}
+@media (orientation:portrait){#tMore{bottom:calc(var(--edge) + var(--sb) + var(--sz)*1.55 + 14px + var(--qb) + 12px);
+  max-height:calc(100vh - var(--st) - var(--sb) - var(--sz)*1.55 - var(--qb) - 120px);max-height:calc(100dvh - var(--st) - var(--sb) - var(--sz)*1.55 - var(--qb) - 120px)}}
+.mTile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:66px;padding:9px 2px 8px;border:0;border-radius:16px;color:#f4f5f8;cursor:pointer;touch-action:manipulation;
+  background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:10.5px;font-weight:500;line-height:1.1;text-align:center;transition:background .15s,box-shadow .15s,transform .09s}
+.mTile:active{transform:scale(.95);background:rgba(255,255,255,.2)}
+.mTile svg{width:25px;height:22px;flex:none;pointer-events:none}
+.mTile .mtTxt{font-size:15px;font-weight:600;height:22px;display:flex;align-items:center;letter-spacing:-.02em}
+.mTile.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.mTile.red{color:#ff6a6e}.mTile.red.on{color:#fff;background:rgba(232,69,75,.7)}
+.mTile.belt{color:#ff6a6e}.mTile.belt.on{color:#f4f5f8}
+
+/* layout switch: snap into place instead of gliding across the screen */
+body.switching #tesla *,body.switching #hud *{transition:none!important}
+
+/* ---- signals / lights toolbar sits under the speed readout ---- */
+body.mobile #tesla #sigBar{display:flex;height:42px;padding:0 4px;gap:0;border-radius:14px;pointer-events:auto}
+body.mobile #tesla #sigBar button,body.mobile #tesla #sigBar #beltDr{width:34px;height:40px;border-radius:10px;touch-action:manipulation}
+body.mobile #tesla #sigBar button svg{width:22px;height:19px}
+
+/* ---- v8.2: guard overlays (portrait warning, small-screen notice, touch-layout offer): blurred cover, game paused underneath ---- */
+#rotateWarn,#smallWarn,#touchAsk{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:24px;
+  background:rgba(8,10,14,.5);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);touch-action:none;-webkit-user-select:none;user-select:none}
+#rotateWarn.show,#smallWarn.show,#touchAsk.show{display:flex}
+.gwCard{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;text-align:center;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+.gwCard svg{width:64px;height:64px;color:#fff;margin-bottom:4px}
+.gwCard b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.gwCard span{font-size:14px;line-height:1.45;color:rgba(255,255,255,.72)}
+.gwBtns{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.gwBtns button{font:inherit;font-size:14px;font-weight:600;color:#fff;padding:11px 20px;border:0;border-radius:14px;cursor:pointer;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.gwBtns button.pri{background:#fff;color:#111}
+.gwBtns button:active{transform:scale(.97)}
+#rotateWarn .rwCard{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:320px;text-align:center;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#rotateWarn svg{width:84px;height:84px;margin-bottom:6px;color:#fff}
+#rotateWarn .rwPhone{transform-origin:32px 29px;animation:rwTurn 2.6s ease-in-out infinite}
+#rotateWarn .rwArc{opacity:.6}
+#rotateWarn b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+#rotateWarn span{font-size:14px;line-height:1.45;color:rgba(255,255,255,.72)}
+@keyframes rwTurn{0%,15%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 </style>
 </head>
 <body>
@@ -744,15 +912,21 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></div>
-  <div id="menuBtn" class="glass" title="Settings">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-  </div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.2</span></div>
+  <div id="topRight">
+  <button id="layoutBtn" type="button" title="Switch to the mobile (touch) layout" aria-label="Switch to the mobile (touch) layout">
+    <svg class="icoM" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg>
+    <svg class="icoD" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>
+  </button>
   <div id="fpsCtl" class="glass"><span id="fpsVal">--</span><small>FPS</small></div>
   <div id="zoomCtl" class="glass">
     <div class="zb" id="zOut" title="Zoom out">&minus;</div>
     <div id="zVal" title="Camera zoom">100%</div>
     <div class="zb" id="zIn" title="Zoom in">+</div>
+  </div>
+  <div id="menuBtn" class="glass" title="Settings">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </div>
   </div>
   <div id="tesla" class="park">
  <div class="tsFrame"><div id="tsScreen">
@@ -886,6 +1060,25 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
     <div id="stuckWarn" role="alertdialog" aria-live="assertive"><b>FSD seems to be stuck</b><p id="swTxt"></p><button id="swGo">Continue FSD (Enter)</button><button id="swOff">Turn FSD off (F)</button></div>
   </div>
   <div id="stopTxtG">STOP</div>
+  <div id="touchUI" aria-label="Touch controls">
+    <div id="tSteer" role="group" aria-label="Steering: touch and slide left or right">
+      <div class="tBtn" id="tLeft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+      <div class="tBtn" id="tRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+    </div>
+    <div id="tQuick" role="toolbar" aria-label="Quick actions">
+      <button type="button" class="qBtn" id="qHand" title="Handbrake (hold)" aria-label="Handbrake (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.6"/><path d="M12 9.4v3.2M12 14.9v.01"/><path d="M5.3 6.6a8.2 8.2 0 0 0 0 10.8M18.7 6.6a8.2 8.2 0 0 1 0 10.8"/></svg></button>
+      <button type="button" class="qBtn" id="qFsd" title="FSD" aria-label="FSD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+      <button type="button" class="qBtn" id="qCam" title="Camera" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.2l1.5-2.2h7.6l1.5 2.2h3.2v10.2h-17z"/><circle cx="12" cy="13.4" r="3.3"/></svg></button>
+      <button type="button" class="qBtn" id="qBoost" title="Sport boost" aria-label="Sport boost"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2 5 13.2h5.4L9.6 22 19 9.8h-5.7z"/></svg></button>
+      <button type="button" class="qBtn" id="qReset" title="Reset car to road" aria-label="Reset car to road"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12a7.8 7.8 0 1 0 2.4-5.6"/><path d="M4.2 4.4v4.3h4.3"/></svg></button>
+      <button type="button" class="qBtn" id="qMore" title="More controls" aria-label="More controls" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>
+    </div>
+    <div id="tMore" role="dialog" aria-label="More controls"></div>
+    <div id="tPedals">
+      <button type="button" class="tBtn tPed" id="tBrake" aria-label="Brake / reverse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6.2 13.2 12 19l5.8-5.8"/></svg><span>BRAKE</span></button>
+      <button type="button" class="tBtn tPed" id="tGas" aria-label="Accelerator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6.2 10.8 12 5l5.8 5.8"/></svg><span>GAS</span></button>
+    </div>
+  </div>
   <div id="kbPanel" class="glass hidden">
     <button class="pClose" data-close="kbPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Shortcuts</span></div>
     <h4>Driving</h4>
@@ -1023,7 +1216,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 </div>
 
 <div id="start">
-  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.2</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
@@ -1031,6 +1224,29 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
     <button id="goRelax">or relax on FSD</button>
   </div>
   <a id="ghLink" href="https://github.com/cyrusibrahim13-rgb/SlowRoads" target="_blank" rel="noopener noreferrer" aria-label="SlowRoads on GitHub" title="SlowRoads on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+</div>
+<div id="rotateWarn" role="alertdialog" aria-live="assertive" aria-label="Please rotate your device">
+  <div class="rwCard gwCard">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="rwPhone"><rect x="20" y="8" width="24" height="42" rx="5"/><path d="M29 44h6"/></g><path class="rwArc" d="M10 40a24 24 0 0 0 20 17M10 40l-1 7M10 40l7 1"/></svg>
+    <b>Switch back to landscape</b>
+    <span>The game is paused. SlowRoads is played in landscape: rotate your device (or widen the window) to keep driving.</span>
+  </div>
+</div>
+<div id="smallWarn" role="alertdialog" aria-live="assertive" aria-label="Screen too small">
+  <div class="gwCard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+    <b>Screen too small</b>
+    <span>The game is paused because this window is too small for the desktop layout. Enlarge the window, or switch to the mobile layout.</span>
+    <div class="gwBtns"><button id="smallSwitch" class="pri" type="button">Switch to mobile layout</button></div>
+  </div>
+</div>
+<div id="touchAsk" role="alertdialog" aria-live="assertive" aria-label="Switch to mobile layout?">
+  <div class="gwCard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+    <b>Touchscreen detected</b>
+    <span>Would you like to switch to the mobile layout with on-screen touch controls?</span>
+    <div class="gwBtns"><button id="touchNo" type="button">Keep desktop</button><button id="touchYes" class="pri" type="button">Switch to mobile</button></div>
+  </div>
 </div>
 <div id="loading">GENERATING ROAD…</div>
 
@@ -1043,6 +1259,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
    Utilities & noise
    ===================================================================== */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let MOBILE=false;   // v8.3: touch layout on / off
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const wrapPi=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -2555,9 +2772,14 @@ function vizApply(){if(VZ.ok)VZ.apply();}
    Input
    ===================================================================== */
 const keys={};
+const holdWhy=new Set();let paused=false;   // v8.2: pause reasons (portrait / small screen / touch offer)
+function setHold(why,on){const had=holdWhy.size>0;if(on)holdWhy.add(why);else holdWhy.delete(why);paused=holdWhy.size>0;if(paused===had)return;
+  if(paused){for(const k in keys)keys[k]=false;try{window.dispatchEvent(new Event('blur'));}catch(e){}try{if(AC&&AC.state==='running')AC.suspend();}catch(e){}}
+  else{last=performance.now();try{if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}}
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
 window.addEventListener('keydown',e=>{
+  if(paused){e.preventDefault();return;}
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
   if(e.repeat)return;
@@ -2624,7 +2846,7 @@ function apResume(){
 function apWaitUpdate(g){   // keeps the warning text and Continue button in step with where the car is
   const near=Math.abs(g.d)<=2.5;
   AP.ready=near&&!keys.w&&!keys.s&&Math.abs(car.vf)<0.5;
-  const t=near?'The car is near the center. Release the controls, then press Continue.':'Please move the car near the center of the road to keep going (W A S D or arrow keys), then press Continue.';
+  const t=near?'The car is near the center. Release the controls, then press Continue.':(MOBILE?'Please move the car near the center of the road to keep going (steer and use the pedals), then tap Continue.':'Please move the car near the center of the road to keep going (W A S D or arrow keys), then press Continue.');
   if($('swTxt').textContent!==t)$('swTxt').textContent=t;
   $('swGo').disabled=!AP.ready;
 }
@@ -4053,7 +4275,7 @@ function setGauge(g,f){
 let TSK=1;
 function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
-  const ms=clamp(Math.min(W*0.26/460,H*0.4/460,(H-440)/396),0.36,0.95);   // map card scale (460 x 396 design px)
+  const ms=MOBILE?clamp(Math.min(W*0.26/460,H*0.34/396),0.26,0.42):clamp(Math.min(W*0.26/460,H*0.4/460,(H-440)/396),0.36,0.95);   // map card scale (460 x 396 design px)
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
   TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
@@ -4487,6 +4709,7 @@ function frame(now){
   if(fpsT>=500){fpsEl.textContent=Math.round(fpsN*1000/fpsT);const gf=document.getElementById('gfxFps');if(gf)gf.textContent=fpsEl.textContent+' FPS';fpsN=0;fpsT=0;}
   const dt=Math.min((now-last)/1000,0.05);last=now;
   if(dt<=0)return;
+  if(paused){if(GFX.render)GFX.render();else renderer.render(scene,camera);return;}
   time+=dt;
   updateCar(dt);
   updateFsdPath();
@@ -4502,6 +4725,140 @@ function frame(now){
   if(GFX.render)GFX.render();else renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
+
+/* =====================================================================
+   v8.3 · mobile / touch layout
+   Touch controls drive the same `keys` state as the keyboard, so every driving rule (FSD hand-over, gears, cruise...) behaves identically.
+   ===================================================================== */
+(function(){
+  const body=document.body,layoutBtn=$('layoutBtn'),more=$('tMore'),qMore=$('qMore');
+  const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate(6);}catch(e){}};
+
+  /* ---- held controls (pedals, handbrake): several fingers at once are fine ---- */
+  const holds=[];
+  function hold(el,key){
+    const ids=new Set();
+    const set=()=>{const on=ids.size>0;keys[key]=on;el.classList.toggle('down',on);};
+    el.addEventListener('pointerdown',e=>{e.preventDefault();ids.add(e.pointerId);try{el.setPointerCapture(e.pointerId);}catch(_){}set();buzz();});
+    const up=e=>{if(ids.delete(e.pointerId))set();};
+    el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    holds.push(()=>{ids.clear();set();});
+  }
+  hold($('tGas'),'w');hold($('tBrake'),'s');hold($('qHand'),'space');
+
+  /* ---- steering pad: touch anywhere on it and slide between left and right without lifting ---- */
+  const steer=$('tSteer'),tL=$('tLeft'),tR=$('tRight');let sp=null;
+  const steerSet=(l,r)=>{keys.a=l;keys.d=r;tL.classList.toggle('down',l);tR.classList.toggle('down',r);};
+  const steerAt=e=>{const b=steer.getBoundingClientRect(),left=e.clientX<b.left+b.width/2;steerSet(left,!left);};
+  steer.addEventListener('pointerdown',e=>{e.preventDefault();if(sp!==null)return;sp=e.pointerId;try{steer.setPointerCapture(e.pointerId);}catch(_){}steerAt(e);buzz();});
+  steer.addEventListener('pointermove',e=>{if(e.pointerId===sp)steerAt(e);});
+  const steerEnd=e=>{if(e.pointerId!==sp)return;sp=null;steerSet(false,false);};
+  steer.addEventListener('pointerup',steerEnd);steer.addEventListener('pointercancel',steerEnd);steer.addEventListener('lostpointercapture',steerEnd);
+  steer.addEventListener('contextmenu',e=>e.preventDefault());
+  holds.push(()=>{sp=null;steerSet(false,false);});
+  function releaseAll(){holds.forEach(f=>f());}
+  window.addEventListener('blur',releaseAll);
+  window.addEventListener('resize',()=>{if(MOBILE&&innerHeight>innerWidth)releaseAll();});   // turning to portrait lets go of every control
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});
+
+  /* ---- quick actions ---- */
+  const closeMore=()=>{more.classList.remove('show');qMore.classList.remove('on');qMore.setAttribute('aria-expanded','false');};
+  $('qFsd').addEventListener('click',()=>{ACT.ap();buzz();});
+  $('qCam').addEventListener('click',()=>{ACT.cam();buzz();});
+  $('qBoost').addEventListener('click',()=>{ACT.boost();buzz();});
+  $('qReset').addEventListener('click',()=>{resetCar();buzz();});
+  qMore.addEventListener('click',()=>{const o=!more.classList.contains('show');more.classList.toggle('show',o);qMore.classList.toggle('on',o);qMore.setAttribute('aria-expanded',o?'true':'false');buzz();});
+
+  /* ---- "More" sheet: icons are copied from the desktop controls so both layouts always match ---- */
+  const icon=(sel)=>{const s=document.querySelector(sel);return s?s.outerHTML.replace(/\sid="[^"]*"/g,''):'';};
+  const T=[
+    {l:'Cruise',       i:icon('#cruiseBtn svg'),a:()=>setCruise(!cruiseOn),on:()=>cruiseOn},
+    {l:()=>VZ.fT?'Close frunk':'Open frunk',i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-4h5l1 3h10v4z"/><path d="M13 12 18 8"/></svg>',a:()=>ACT.frunk(),on:()=>!!VZ.fT},
+    {l:()=>VZ.tT?'Close trunk':'Open trunk',i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16v-3l-2-4h-5l-1 3H3v4z"/><path d="M11 12 6 8"/></svg>',a:()=>ACT.trunk(),on:()=>!!VZ.tT},
+    {l:'Vehicle',      i:icon('#carBtn svg'),a:()=>{closeMore();$('carBtn').click();}},
+    {l:'Tuning',       i:icon('#engBtn svg'),a:()=>{closeMore();ACT.eq();}},
+    {l:'Graphics',     i:icon('#tbGfx svg'), a:()=>{closeMore();$('tbGfx').click();}},
+    {l:'Next biome',   i:icon('#musicCard [data-act="next"] svg'),a:()=>ACT.next()},
+    {l:()=>$('mute').checked?'Muted':'Sound',i:icon('#tbVol svg'),a:()=>ACT.mute(),on:()=>!$('mute').checked},
+    {l:'Units',        i:()=>'<span class="mtTxt">'+(useMph?'mph':'km/h')+'</span>',a:()=>toggleUnit()}
+  ];
+  T.forEach(t=>{
+    const b=document.createElement('button');b.type='button';b.className='mTile'+(t.cls?' '+t.cls:'');
+    b.innerHTML=(typeof t.i==='function'?t.i():t.i)+'<span class="mtL"></span>';t.el=b;t.lab=b.querySelector('.mtL');
+    b.addEventListener('click',()=>{t.a();buzz();sync();});
+    more.appendChild(b);
+  });
+  more.addEventListener('contextmenu',e=>e.preventDefault());
+
+  /* ---- keep the on / off looks in step with the game (a few times a second, only while the touch layout is up) ---- */
+  let lastUnit=null;
+  function sync(){
+    $('qFsd').classList.toggle('on',!!auto);$('qBoost').classList.toggle('on',!!boostOn);
+    for(const t of T){
+      if(t.on)t.el.classList.toggle('on',!!t.on());
+      const lab=typeof t.l==='function'?t.l():t.l;if(t.lab.textContent!==lab)t.lab.textContent=lab;
+    }
+    if(lastUnit!==useMph){lastUnit=useMph;const u=T.find(x=>x.l==='Units');u.el.firstElementChild.textContent=useMph?'mph':'km/h';}
+  }
+  setInterval(()=>{if(MOBILE)sync();},160);
+
+  /* tapping the game view (not a control) closes the sheet */
+  document.addEventListener('pointerdown',e=>{if(MOBILE&&more.classList.contains('show')&&!e.target.closest('#tMore,#qMore'))closeMore();},true);
+  /* opening a menu panel also tucks the sheet away */
+  ['kbPanel','carPanel','tunePanel','gfxPanel','panel'].forEach(id=>new MutationObserver(()=>{if(!$(id).classList.contains('hidden'))closeMore();}).observe($(id),{attributes:true,attributeFilter:['class']}));
+
+  /* the park card and the map card live at different places in the touch layout: re-read the card rect the moment the mode flips */
+  new MutationObserver(()=>{VZ._rt=1;}).observe($('tesla'),{attributes:true,attributeFilter:['class']});
+
+  /* ---- the switch ---- */
+  function setMobile(on,silent){
+    if(!silent){body.classList.add('switching');setTimeout(()=>body.classList.remove('switching'),120);}
+    MOBILE=!!on;body.classList.toggle('mobile',MOBILE);
+    releaseAll();closeMore();
+    const t=MOBILE?'Switch to the desktop (keyboard) layout':'Switch to the mobile (touch) layout';
+    layoutBtn.title=t;layoutBtn.setAttribute('aria-label',t);layoutBtn.setAttribute('aria-pressed',MOBILE?'true':'false');
+    $('swGo').textContent=MOBILE?'Continue FSD':'Continue FSD (Enter)';$('swOff').textContent=MOBILE?'Turn FSD off':'Turn FSD off (F)';
+    try{localStorage.setItem('slowroads.layout',MOBILE?'mobile':'desktop');}catch(e){}
+    fitTesla();VZ._rt=1;hudForce=true;if(MOBILE)sync();
+    if(!silent)toast(MOBILE?'Mobile layout: touch controls on':'Desktop layout: keyboard controls');
+  }
+  layoutBtn.addEventListener('click',()=>{setMobile(!MOBILE);layoutBtn.blur();});
+
+  /* no pinch / double-tap zoom while driving on iOS */
+  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>{if(MOBILE)e.preventDefault();},{passive:false}));
+
+  /* touch devices start in the touch layout; a saved choice always wins */
+  let pref=null;try{pref=localStorage.getItem('slowroads.layout');}catch(e){}
+  const coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&(navigator.maxTouchPoints||0)>0);
+  setMobile(pref?pref==='mobile':coarse,true);
+
+  /* ---- v8.2: guards ---- */
+  const rotW=$('rotateWarn'),smW=$('smallWarn'),tAsk=$('touchAsk');
+  const isPortrait=()=>innerHeight>innerWidth;
+  const tooSmall=()=>!MOBILE&&!isPortrait()&&(innerWidth<960||innerHeight<540);   // desktop layout no longer fits
+  function guards(){
+    const por=isPortrait(),sm=tooSmall();
+    rotW.classList.toggle('show',por);setHold('portrait',por);
+    smW.classList.toggle('show',sm);setHold('small',sm);
+  }
+  window.addEventListener('resize',guards);window.addEventListener('orientationchange',()=>setTimeout(guards,60));
+  $('smallSwitch').addEventListener('click',()=>{setMobile(true);guards();});
+  layoutBtn.addEventListener('click',()=>setTimeout(guards,0));
+
+  /* touch detected while the desktop layout is up: offer the touch layout (blurred, paused) */
+  let asked=false;
+  function offerTouch(){
+    if(asked||MOBILE)return;asked=true;
+    tAsk.classList.add('show');setHold('touchAsk',true);
+  }
+  const closeAsk=()=>{tAsk.classList.remove('show');setHold('touchAsk',false);};
+  $('touchYes').addEventListener('click',()=>{closeAsk();setMobile(true);guards();});
+  $('touchNo').addEventListener('click',()=>{closeAsk();});
+  if(!MOBILE&&(navigator.maxTouchPoints||0)>0&&coarse)offerTouch();
+  window.addEventListener('touchstart',offerTouch,{once:true,passive:true});
+  guards();
+})();
 
 })();
 </script>
