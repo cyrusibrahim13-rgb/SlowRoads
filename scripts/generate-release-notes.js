@@ -49,6 +49,10 @@ const highlightsByVersion = {
   '2.6.1': [
     'Orbit the road-view camera with a mouse or touch drag.',
     'Add a readable SCIADEV license plate to the Tesla Model X.'
+  ],
+  '2.6.2': [
+    'Change the Model X plate text to ItsEv.',
+    'Make the plate smaller, black with gold lettering, and styled to blend into the bumper.'
   ]
 };
 const highlights = highlightsByVersion[version];

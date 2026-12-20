@@ -2221,10 +2221,20 @@ function loadTeslaModelX(){
   if(!THREE.GLTFLoader){console.error('Tesla Model X GLB loader is unavailable.');return;}
   const plateCanvas=document.createElement('canvas');plateCanvas.width=512;plateCanvas.height=128;
   const plateCtx=plateCanvas.getContext('2d');
-  plateCtx.fillStyle='#f4f4ef';plateCtx.fillRect(0,0,512,128);
-  plateCtx.strokeStyle='#17191d';plateCtx.lineWidth=10;plateCtx.strokeRect(5,5,502,118);
-  plateCtx.fillStyle='#17191d';plateCtx.font='700 76px Arial,sans-serif';plateCtx.textAlign='center';plateCtx.textBaseline='middle';
-  plateCtx.fillText('SCIADEV',256,66);
+  const plateShape=(x,y,w,h,r)=>{
+    plateCtx.beginPath();plateCtx.roundRect(x,y,w,h,r);
+  };
+  const plateFill=plateCtx.createLinearGradient(0,0,0,128);
+  plateFill.addColorStop(0,'#202124');plateFill.addColorStop(0.45,'#090a0b');plateFill.addColorStop(1,'#151617');
+  plateShape(4,4,504,120,18);plateCtx.fillStyle=plateFill;plateCtx.fill();
+  plateShape(6,6,500,116,16);plateCtx.strokeStyle='rgba(190,157,91,.58)';plateCtx.lineWidth=3;plateCtx.stroke();
+  plateCtx.fillStyle='#b9b9b2';
+  for(const x of [30,482]){plateCtx.beginPath();plateCtx.arc(x,64,5,0,Math.PI*2);plateCtx.fill();}
+  plateCtx.fillStyle='#070808';plateCtx.beginPath();plateCtx.arc(30,63,2,0,Math.PI*2);plateCtx.arc(482,63,2,0,Math.PI*2);plateCtx.fill();
+  plateCtx.fillStyle='#d9bb78';plateCtx.shadowColor='rgba(0,0,0,.9)';plateCtx.shadowBlur=3;plateCtx.shadowOffsetY=1;
+  plateCtx.font='600 74px Arial,sans-serif';plateCtx.textAlign='center';plateCtx.textBaseline='middle';
+  plateCtx.fillText('ItsEv',256,65);
+  plateCtx.shadowColor='transparent';plateCtx.shadowBlur=0;plateCtx.shadowOffsetY=0;
   const plateTexture=new THREE.CanvasTexture(plateCanvas);
   if(THREE.SRGBColorSpace)plateTexture.colorSpace=THREE.SRGBColorSpace;
   new THREE.GLTFLoader().load('assets/models/tesla-model-x-2020.glb',gltf=>{
@@ -2243,11 +2253,11 @@ function loadTeslaModelX(){
         if(paint)paintMaterial=paint;
       });
       M.group.add(model);M.asset=model;
-      const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.195),new THREE.MeshBasicMaterial({
-        map:plateTexture,side:THREE.DoubleSide,toneMapped:false
+      const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.58,0.145),new THREE.MeshStandardMaterial({
+        map:plateTexture,side:THREE.DoubleSide,roughness:0.72,metalness:0.18
       }));
-      plate.name='SCIADEV license plate';plate.position.set(0,0.68,-2.44);plate.rotation.y=Math.PI;
-      plate.renderOrder=4;plate.castShadow=false;M.group.add(plate);M.licensePlate=plate;
+      plate.name='ItsEv license plate';plate.position.set(0,0.68,-2.49);plate.rotation.y=Math.PI;
+      plate.renderOrder=4;plate.castShadow=true;plate.receiveShadow=true;M.group.add(plate);M.licensePlate=plate;
     });
     if(paintMaterial){car.bodyMat=paintMaterial;paintMaterial.color.set(cust.body);}
     updateViewVis();vizApply();
