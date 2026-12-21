@@ -166,9 +166,9 @@ jobs:
       - name: Create or update versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.value }}
-          name: Slow Roads v${{ steps.version.outputs.value }}
-          body_path: release-notes/v${{ steps.version.outputs.value }}.md
+          tag_name: v.${{ steps.version.outputs.value }}
+          name: Slow Roads v.${{ steps.version.outputs.value }}
+          body_path: release-notes/v.${{ steps.version.outputs.value }}.md
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
