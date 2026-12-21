@@ -3,6 +3,100 @@ name: Build release installers
 on:
   push:
     branches: [main]
+  ios:
+    name: Build iOS IPA
+    runs-on: macos-latest
+    outputs:
+      ipa_available: ${{ steps.signing.outputs.ready }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check iOS signing configuration
+        id: signing
+        shell: bash
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          if [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_ISSUER" ] && [ -n "$APPLE_API_KEY_P8" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "App Store Connect signing credentials found."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::iOS IPA build skipped. Configure APPLE_API_KEY, APPLE_API_ISSUER, and APPLE_API_KEY_P8 repository secrets to enable signed IPA creation."
+          fi
+
+      - name: Install dependencies
+        if: steps.signing.outputs.ready == 'true'
+        run: npm install
+
+      - name: Install App Store Connect API key
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          key_dir="$RUNNER_TEMP/private_keys"
+          mkdir -p "$key_dir"
+          python3 - "$key_dir/AuthKey_${APPLE_API_KEY}.p8" <<'PY'
+          import base64
+          import os
+          import sys
+          from pathlib import Path
+
+          payload = base64.b64decode(os.environ["APPLE_API_KEY_P8"], validate=True)
+          Path(sys.argv[1]).write_bytes(payload)
+          PY
+          chmod 600 "$key_dir/AuthKey_${APPLE_API_KEY}.p8"
+
+      - name: Initialize iOS project and prepare web app
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          npm run prepare:index
+          npx tauri ios init --ci
+
+      - name: Build signed iOS IPA
+        if: steps.signing.outputs.ready == 'true'
+        run: npx tauri ios build --ci --export-method app-store-connect
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_PATH: ${{ runner.temp }}/private_keys/AuthKey_${{ secrets.APPLE_API_KEY }}.p8
+          APPLE_DEVELOPMENT_TEAM: ${{ vars.APPLE_TEAM_ID }}
+
+      - name: Stage IPA artifact
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa_path="$(find src-tauri/gen/apple/build -type f -name '*.ipa' -print -quit)"
+          if [ -z "$ipa_path" ]; then
+            echo "Tauri completed without producing an IPA file."
+            exit 1
+          fi
+          version="$(node -p 'require("./package.json").version')"
+          mkdir -p ios-artifacts
+          cp "$ipa_path" "ios-artifacts/Slow-Roads-v${version}.ipa"
+          ls -lh ios-artifacts
+
+      - name: Upload iOS IPA artifact
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: slow-roads-ios-ipa
+          path: ios-artifacts/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+
   release:
     types: [published]
   workflow_dispatch:
@@ -131,7 +225,7 @@ jobs:
   release:
     name: Create or update versioned release
     if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-    needs: build
+    needs: [build, ios]
     runs-on: ubuntu-latest
     steps:
       - name: Check out release source
@@ -170,8 +264,9 @@ jobs:
           name: Slow Roads v.${{ steps.version.outputs.value }}
           body_path: release-notes/v.${{ steps.version.outputs.value }}.md
           overwrite_files: true
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           files: |
             release-assets/**/*.dmg
             release-assets/**/*.exe
-            release-notes/v${{ steps.version.outputs.value }}.md
+            release-notes/v.${{ steps.version.outputs.value }}.md
+            release-assets/**/*.ipa
