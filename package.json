@@ -13,7 +13,8 @@
     "build": "npm run prepare:index && tauri build",
     "dist": "npm run build",
     "dist:mac": "bash scripts/build-macos.sh",
-    "dist:win": "npm run prepare:index && tauri build --bundles nsis"
+    "dist:win": "npm run prepare:index && tauri build --bundles nsis",
+    "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4"
