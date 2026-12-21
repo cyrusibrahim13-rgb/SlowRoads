@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <title>SlowRoads: Endless Driving</title>
+<!-- v8.4: a key press in the mobile layout now pauses the game and asks before switching to desktop; the mobile vignette and edge shading shrink with the screen. -->
 <!-- v8.3: mobile / touch layout. New button left of the FPS counter switches between the desktop (keyboard) layout and a touch layout for phones and tablets: steering pad, gas + brake pedals, quick actions (handbrake, FSD, camera, sport, reset) and a More sheet (signals, lights, cruise, CHILL, vehicle, tuning, graphics, units, sound). The HUD is compacted for small screens with safe-area support; touch devices start in the mobile layout and the choice is remembered. -->
 <!-- v8.3: touch-drag orbits the camera in the mobile layout; "May cause lag on older devices" pill on the start page; the layout now switches itself (a key press -> desktop, a screen tap -> mobile) with a notification, no more prompts. -->
 <!-- v8.3 (cont.): the right-hand cards (map / ETA / music / park preview) have a locked width of 312px on desktop (never changes with window size) so the Frunk / Trunk button row fits the card like the reference screenshot. -->
@@ -888,9 +889,16 @@ body.mobile #tesla #sigBar button,body.mobile #tesla #sigBar #beltDr{width:34px;
 body.mobile #tesla #sigBar button svg{width:22px;height:19px}
 
 /* ---- v8.2: guard overlays (portrait warning, small-screen notice): blurred cover, game paused underneath ---- */
-#rotateWarn,#smallWarn{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:24px;
+#rotateWarn,#smallWarn,#kbdWarn{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:24px;
   background:rgba(8,10,14,.5);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);touch-action:none;-webkit-user-select:none;user-select:none}
-#rotateWarn.show,#smallWarn.show{display:flex}
+#rotateWarn.show,#smallWarn.show,#kbdWarn.show{display:flex}
+#kbdWarn{z-index:199;overflow:auto}
+#kbdWarn .gwCard{margin:auto;outline:none}
+/* v8.4: mobile layout: the edge shading follows the screen height instead of fixed pixel sizes */
+body.mobile #tsScreen::before{height:min(210px,22%)}
+body.mobile #tsScreen::after{height:min(280px,28%)}
+@media (max-height:600px){body.mobile #vig{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 68%,rgba(0,10,20,.48) 100%)}}
+@media (max-height:420px){body.mobile #vig{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 76%,rgba(0,10,20,.36) 100%)}}
 .gwCard{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;text-align:center;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
 .gwCard svg{width:64px;height:64px;color:#fff;margin-bottom:4px}
 .gwCard b{font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -957,7 +965,7 @@ body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol
   <div id="vig"></div>
   <div id="cardFade"><i></i><i></i><i></i></div>
   <div id="cardMore"><i></i><i></i><i></i><b title="More below" aria-label="Scroll down for more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.3</span></div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.4</span></div>
   <div id="topRight">
   <button id="layoutBtn" type="button" title="Switch to the mobile (touch) layout" aria-label="Switch to the mobile (touch) layout">
     <svg class="icoM" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg>
@@ -1261,7 +1269,7 @@ body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol
 </div>
 
 <div id="start">
-  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.3</span></h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.4</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
@@ -1284,6 +1292,14 @@ body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol
     <b>Screen too small</b>
     <span>The game is paused because this window is too small for the desktop layout. Enlarge the window, or switch to the mobile layout.</span>
     <div class="gwBtns"><button id="smallSwitch" class="pri" type="button">Switch to mobile layout</button></div>
+  </div>
+</div>
+<div id="kbdWarn" role="alertdialog" aria-modal="true" aria-labelledby="kbdTitle" aria-describedby="kbdText">
+  <div class="gwCard" tabindex="-1">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+    <b id="kbdTitle">Keyboard detected</b>
+    <span id="kbdText">The game is paused. Do you want to switch to the desktop layout or keep the touch controls?</span>
+    <div class="gwBtns"><button id="kbdStay" type="button">Stay in mobile</button><button id="kbdSwitch" class="pri" type="button">Switch to desktop</button></div>
   </div>
 </div>
 <div id="loading">GENERATING ROAD…</div>
@@ -4765,7 +4781,7 @@ fitTesla();
       for(let i=1;i<mips.length;i++){matDown.uniforms.tex.value=mips[i-1].texture;matDown.uniforms.texel.value.set(1/mips[i-1].width,1/mips[i-1].height);pass(matDown,mips[i]);}
       for(let i=mips.length-1;i>0;i--){matUp.uniforms.tex.value=mips[i].texture;matUp.uniforms.texel.value.set(1/mips[i].width,1/mips[i].height);matUp.uniforms.k.value=0.72;pass(matUp,mips[i-1],true);}
       matComp.uniforms.tScene.value=sceneRT.texture;matComp.uniforms.tBloom.value=mips[0].texture;
-      matComp.uniforms.bloomK.value=GFX.bloomK;matComp.uniforms.time.value=time;matComp.uniforms.res.value.set(W,H);
+      matComp.uniforms.bloomK.value=GFX.bloomK;matComp.uniforms.vig.value=MOBILE?0.28*Math.min(1,Math.max(0.35,innerHeight/720)):0.28;matComp.uniforms.time.value=time;matComp.uniforms.res.value.set(W,H);
       pass(matComp,null);
       failed=0;
     }catch(e){
@@ -4950,9 +4966,29 @@ requestAnimationFrame(frame);
   $('smallSwitch').addEventListener('click',()=>{setMobile(true);guards();});
   layoutBtn.addEventListener('click',()=>setTimeout(guards,0));
 
-  /* v8.3: the layout follows the last input: a tap / touch -> mobile layout, a key press -> desktop layout (notification, no prompt) */
+  /* v8.3: a tap / touch -> mobile layout (notification, no prompt). v8.4: a key press in the mobile layout pauses and asks first */
   function autoSwitch(on,msg){if(MOBILE===on)return;setMobile(on,false,msg);guards();}
-  window.addEventListener('keydown',e=>{if(e.key==='Unidentified')return;autoSwitch(false,'Switched to desktop layout: keyboard detected');},true);
+  const kbW=$('kbdWarn');let kbStay=false;   // "stay" lasts until the page is reloaded
+  const kbOpen=()=>kbW.classList.contains('show');
+  function kbAsk(){releaseAll();closeMore();kbW.classList.add('show');setHold('keyboard',true);kbW.querySelector('.gwCard').focus();}
+  function kbClose(desktop){
+    if(!kbOpen())return;
+    kbW.classList.remove('show');if(document.activeElement)document.activeElement.blur();
+    if(desktop)autoSwitch(false,'Switched to desktop layout');else kbStay=true;
+    setHold('keyboard',false);guards();
+  }
+  $('kbdStay').addEventListener('click',()=>kbClose(false));
+  $('kbdSwitch').addEventListener('click',()=>kbClose(true));
+  window.addEventListener('keydown',e=>{
+    if(kbOpen()){   // the game gets no keys; the popup still works with Tab, Enter / Space on a button, and Escape (= stay)
+      e.stopImmediatePropagation();
+      const press=(e.key==='Enter'||e.key===' ')&&!e.repeat&&e.target.closest&&e.target.closest('button');
+      if(e.key!=='Tab'&&!press)e.preventDefault();
+      if(e.key==='Escape')kbClose(false);return;}
+    if(!MOBILE||kbStay||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(/^(Unidentified|Shift|Control|Alt|Meta|F\d+$|Audio|Media|Power|Browser|GoBack)/.test(e.key))return;   // not a sign of someone typing on a keyboard (volume, system keys...)
+    e.preventDefault();e.stopImmediatePropagation();kbAsk();
+  },true);
   window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')autoSwitch(true,'Switched to mobile layout: touch detected');},true);
   guards();
 })();
