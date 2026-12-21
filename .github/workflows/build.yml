@@ -3,13 +3,12 @@ name: Build release installers
 on:
   push:
     branches: [main]
-  release:
-    types: [published]
   workflow_dispatch:
 
+# Serialize releases so two runs cannot race to publish the same version.
 concurrency:
-  group: slow-roads-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: slow-roads-release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -197,8 +196,7 @@ jobs:
           retention-days: 30
 
   release:
-    name: Create or update versioned release
-    if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    name: Generate notes and publish versioned release
     needs: [build, ios]
     runs-on: ubuntu-latest
     steps:
@@ -219,10 +217,38 @@ jobs:
           version="$(node -p 'require("./package.json").version')"
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Validate version and prevent duplicate releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          if [[ ! "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid package version: $version"
+            exit 1
+          fi
+          tag="v.$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing tag $tag."
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing GitHub release $tag."
+            exit 1
+          fi
+
       - name: Generate Markdown release notes
         run: npm run release:notes
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.value }}
+
+      - name: Verify generated release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes="release-notes/v.${{ steps.version.outputs.value }}.md"
+          test -s "$notes" || { echo "Release notes are missing or empty: $notes"; exit 1; }
 
       - name: Download installer artifacts
         uses: actions/download-artifact@v4
@@ -231,16 +257,30 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Create or update versioned release
+      - name: Verify all installer files exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+          dmg=(release-assets/**/*.dmg)
+          exe=(release-assets/**/*.exe)
+          ipa=(release-assets/**/*.ipa)
+          (("${#dmg[@]}" > 0)) || { echo "Required macOS DMG is missing."; exit 1; }
+          (("${#exe[@]}" > 0)) || { echo "Required Windows EXE is missing."; exit 1; }
+          (("${#ipa[@]}" > 0)) || { echo "Required iOS IPA is missing."; exit 1; }
+          printf 'Verified installers: %s DMG, %s EXE, %s IPA\\n' "${#dmg[@]}" "${#exe[@]}" "${#ipa[@]}"
+
+      - name: Publish new versioned GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v.${{ steps.version.outputs.value }}
           name: Slow Roads v.${{ steps.version.outputs.value }}
           body_path: release-notes/v.${{ steps.version.outputs.value }}.md
-          overwrite_files: true
-          fail_on_unmatched_files: false
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
           files: |
             release-assets/**/*.dmg
             release-assets/**/*.exe
-            release-notes/v.${{ steps.version.outputs.value }}.md
             release-assets/**/*.ipa
+            release-notes/v.${{ steps.version.outputs.value }}.md
