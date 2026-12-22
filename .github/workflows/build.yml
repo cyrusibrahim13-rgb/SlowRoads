@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: xcode-27
             name: macOS Universal
             files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - os: windows-latest
@@ -129,7 +129,7 @@ jobs:
 
   ios:
     name: Build unsigned iOS IPA
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     steps:
       - name: Check out release source
         uses: actions/checkout@v4
@@ -151,40 +151,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          project="$(find src-tauri/gen/apple -maxdepth 3 -name '*.xcodeproj' -print -quit)"
-          if [ -z "$project" ]; then
-            echo "Could not find the generated iOS Xcode project."
-            exit 1
-          fi
+          # Tauri must remain running while Xcode invokes its Rust build script.
+          # A standalone xcodebuild archive cannot provide the CLI options server.
+          npx tauri ios build --no-sign
 
-          scheme="$(xcodebuild -list -json -project "$project" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')"
-          archive="$RUNNER_TEMP/SlowRoads.xcarchive"
-
-          xcodebuild \
-            -project "$project" \
-            -scheme "$scheme" \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$archive" \
-            archive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
-
-          app="$(find "$archive/Products/Applications" -maxdepth 1 -name '*.app' -print -quit)"
+          app="$(find src-tauri/gen/apple -type d -name '*.app' -not -path '*/.git/*' -print -quit)"
           if [ -z "$app" ]; then
-            echo "Xcode archive did not contain an iOS app."
+            app="$(find src-tauri/target -type d -name '*.app' -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "$app" ]; then
+            echo "Tauri did not produce an iOS app bundle."
             exit 1
           fi
 
           version="$(node -p 'require("./package.json").version')"
           package_dir="$RUNNER_TEMP/ipa-package"
-          mkdir -p "$package_dir/Payload"
+          mkdir -p "$package_dir/Payload" ios-artifacts
           ditto "$app" "$package_dir/Payload/$(basename "$app")"
-          mkdir -p ios-artifacts
           (cd "$package_dir" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/ios-artifacts/Slow-Roads-v${version}-unsigned.ipa" Payload)
-
           ls -lh ios-artifacts/*.ipa
 
       - name: Upload unsigned IPA artifact
