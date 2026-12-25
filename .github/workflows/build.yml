@@ -147,6 +147,36 @@ jobs:
           npm run prepare:index
           npx tauri ios init --ci
 
+      - name: Configure immersive iOS display
+        shell: bash
+        run: |
+          set -euo pipefail
+          plist="$(find src-tauri/gen/apple -name Info.plist -not -path '*/Pods/*' -print -quit)"
+          if [ -z "$plist" ]; then
+            echo "Generated iOS Info.plist was not found."
+            find src-tauri/gen/apple -maxdepth 5 -print
+            exit 1
+          fi
+
+          set_plist_bool() {
+            local key="$1" value="$2"
+            if /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null 2>&1; then
+              /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist"
+            else
+              /usr/libexec/PlistBuddy -c "Add :$key bool $value" "$plist"
+            fi
+          }
+
+          # Hide the iOS status bar (including the clock) for an immersive game.
+          set_plist_bool UIStatusBarHidden true
+          set_plist_bool UIViewControllerBasedStatusBarAppearance false
+          # Prevent iPad windowed / split-screen layouts from shrinking the game viewport.
+          set_plist_bool UIRequiresFullScreen true
+
+          /usr/libexec/PlistBuddy -c "Print :UIStatusBarHidden" "$plist"
+          /usr/libexec/PlistBuddy -c "Print :UIViewControllerBasedStatusBarAppearance" "$plist"
+          /usr/libexec/PlistBuddy -c "Print :UIRequiresFullScreen" "$plist"
+
       - name: Install Apple Icon Composer icon
         shell: bash
         run: |
