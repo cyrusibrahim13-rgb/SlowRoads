@@ -179,6 +179,7 @@ jobs:
           gem install xcodeproj --no-document
           PROJECT_PATH="$xcodeproj_path" ICON_PATH="$icon_destination" ICON_NAME="$icon_name" ruby <<'RUBY'
           require 'xcodeproj'
+          require 'pathname'
           project_path = ENV.fetch('PROJECT_PATH')
           icon_path = ENV.fetch('ICON_PATH')
           icon_name = ENV.fetch('ICON_NAME')
