@@ -980,6 +980,69 @@ body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol
 #cardMore b:hover{opacity:.75}
 #cardMore b svg{width:18px;height:18px}
 @keyframes cmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+/* v8.5.2 · device-adaptive touch layout.
+   The scene and vignette are always viewport-sized; only HUD/control placement
+   responds to the available safe viewport. */
+#vig{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  pointer-events:none!important;
+}
+#hud{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important}
+body.mobile{
+  --edge:clamp(8px,1.5vw,16px);
+  --sz:clamp(54px,min(16vw,12vh),82px);
+  --qb:clamp(36px,min(8vw,6.5vh),48px);
+}
+body.mobile #touchUI{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;overflow:visible}
+body.mobile #tSteer{left:max(var(--edge),var(--sl));bottom:max(var(--edge),var(--sb));gap:clamp(5px,1vw,10px)}
+body.mobile #tPedals{right:max(var(--edge),var(--sr));bottom:max(var(--edge),var(--sb));gap:clamp(5px,1vw,10px)}
+body.mobile #tQuick{
+  left:50%;right:auto;bottom:max(var(--edge),var(--sb));
+  width:min(max-content,calc(100vw - 2*var(--edge) - var(--sl) - var(--sr)));
+  max-width:calc(100vw - 2*var(--edge) - var(--sl) - var(--sr));
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:clamp(4px,.8vw,8px);
+}
+body.mobile .qBtn{width:var(--qb);height:var(--qb);min-width:var(--qb);min-height:var(--qb)}
+@media (orientation:portrait){
+  body.mobile #tQuick{
+    bottom:calc(max(var(--edge),var(--sb)) + var(--sz)*1.55 + 12px);
+    width:min(100%,calc(100vw - 2*var(--edge) - var(--sl) - var(--sr)));
+  }
+  body.mobile #tMore{
+    bottom:calc(max(var(--edge),var(--sb)) + var(--sz)*1.55 + var(--qb) + 22px);
+    max-height:calc(100dvh - var(--st) - var(--sb) - var(--sz)*1.55 - var(--qb) - 92px);
+  }
+}
+/* Keep the park/map preview wholly inside the safe right-hand area. Its
+   measured rectangle is still used by the 3D renderer, so the parked car
+   scales and renders into the visible card rather than an off-screen canvas. */
+body.mobile #tesla #rightCol{
+  right:max(var(--edge),var(--sr));
+  top:calc(58px + var(--st));
+  bottom:auto;
+  width:min(calc(460px*var(--ms)),calc(100vw - 24px - var(--sl) - var(--sr)));
+  max-width:calc(100vw - 24px - var(--sl) - var(--sr));
+}
+body.mobile #tesla #tsScreen2{
+  width:100%;
+  height:auto;
+  aspect-ratio:460 / 396;
+  overflow:hidden;
+}
+body.mobile #tesla #tsScreen2 #tsMap{
+  transform:scale(var(--ms));
+  transform-origin:0 0;
+}
+body.mobile #tesla #vizCv{touch-action:pan-x pan-y;max-width:none;max-height:none}
+
 </style>
 </head>
 <body>
@@ -4383,7 +4446,7 @@ function setGauge(g,f){
 let TSK=1;
 function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
-  const ms=MOBILE?clamp(Math.min(W*0.26/460,H*0.34/396),0.26,0.42):0.68;   // v8.3: desktop cards are locked at 312px wide (460 x .68) whatever the window size, so the park-card row (powertrain icon, Frunk, Trunk) always sits with even side margins
+  const ms=MOBILE?clamp(Math.min(W*0.32/460,H*0.42/396),0.28,0.48):0.68;   // Mobile preview scale follows the available viewport while preserving the 460:396 preview aspect ratio.
      // map card scale (460 x 396 design px)
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
   TSK=ms*dpr;
