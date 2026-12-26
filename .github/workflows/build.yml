@@ -296,14 +296,8 @@ jobs:
             exit 1
           fi
           tag="v.$version"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
-            echo "Refusing to overwrite existing tag $tag."
-            exit 1
-          fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Refusing to overwrite existing GitHub release $tag."
-            exit 1
-          fi
+          # Rebuilds of an already-published version update that release's assets
+          # and notes in place. This is useful when an installer needs to be rebuilt.
 
       - name: Generate Markdown release notes
         run: npm run release:notes
