@@ -984,6 +984,75 @@ body:not(.mobile) #tesla #rightCol>#tsScreen2,body:not(.mobile) #tesla #rightCol
 #cardMore b:hover{opacity:.75}
 #cardMore b svg{width:18px;height:18px}
 @keyframes cmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+/* v8.6.1: mobile touch HUD fit-and-spacing pass. Keep controls inside safe areas
+   and move the quick-action row above the driving pads on narrow landscape screens. */
+body.mobile{
+  --edge:clamp(14px,2.2vmin,26px);
+  --sz:clamp(54px,min(10vw,15vh),86px);
+  --qb:clamp(34px,min(4.6vw,7.5vh),48px);
+}
+body.mobile #tSteer{
+  left:max(calc(var(--edge) + var(--sl)),16px);
+  bottom:max(calc(var(--edge) + var(--sb)),16px);
+  gap:clamp(8px,1.2vw,12px);
+}
+body.mobile #tPedals{
+  right:max(calc(var(--edge) + var(--sr)),16px);
+  bottom:max(calc(var(--edge) + var(--sb)),16px);
+  gap:clamp(8px,1.2vw,12px);
+}
+body.mobile #tQuick{
+  gap:clamp(4px,.8vw,8px);
+  width:max-content;
+  max-width:calc(100vw - 2*var(--edge) - var(--sl) - var(--sr));
+  justify-content:center;
+}
+body.mobile #tQuick .qBtn{flex:0 0 var(--qb)}
+body.mobile #tMore{
+  width:min(470px,calc(100vw - 2*var(--edge) - var(--sl) - var(--sr)));
+}
+body.mobile #topRight{
+  right:max(calc(10px + var(--sr)),14px);
+  gap:clamp(4px,.8vw,8px);
+  max-width:calc(100vw - 2*var(--edge) - var(--sl) - var(--sr));
+}
+body.mobile #tesla #tsGear{left:max(calc(10px + var(--sl)),14px)}
+body.mobile #tesla #leftCol{left:max(calc(10px + var(--sl)),14px)}
+body.mobile #tesla #rightCol{right:max(calc(10px + var(--sr)),14px);max-width:calc(100vw - 2*var(--edge) - var(--sl) - var(--sr))}
+@media (orientation:portrait){
+  body.mobile{--sz:clamp(54px,min(16vw,10vh),78px);--qb:clamp(32px,min(8vw,5.8vh),42px)}
+  body.mobile #tQuick{
+    bottom:calc(var(--edge) + var(--sb) + var(--sz)*1.55 + 14px);
+  }
+  body.mobile #tMore{
+    bottom:calc(var(--edge) + var(--sb) + var(--sz)*1.55 + 14px + var(--qb) + 12px);
+    max-height:calc(100dvh - var(--st) - var(--sb) - var(--sz)*1.55 - var(--qb) - 126px);
+  }
+}
+@media (max-width:600px) and (orientation:landscape){
+  body.mobile{--sz:clamp(46px,12vh,66px);--qb:clamp(30px,7vh,40px);--edge:clamp(12px,2.5vw,18px)}
+  body.mobile #tQuick{
+    bottom:calc(var(--edge) + var(--sb) + var(--sz)*1.45 + 12px);
+  }
+  body.mobile #tesla #leftCol{top:calc(52px + var(--st))}
+  body.mobile #tesla #rightCol{top:calc(52px + var(--st))}
+}
+@media (max-height:420px) and (orientation:landscape){
+  body.mobile{--sz:46px;--qb:30px;--edge:12px}
+  body.mobile #tQuick{bottom:calc(var(--edge) + var(--sb) + 58px)}
+  body.mobile #tesla #tsGear,
+  body.mobile #topRight>*{height:36px}
+  body.mobile #tesla #leftCol,
+  body.mobile #tesla #rightCol{top:calc(46px + var(--st))}
+  body.mobile #tesla #gTach{top:calc(46px + var(--st));width:64px;height:64px}
+}
+@media (max-width:380px){
+  body.mobile #fpsCtl{min-width:54px;padding:0 7px}
+  body.mobile #menuBtn,body.mobile #layoutBtn{width:36px}
+  body.mobile #topRight>*{height:36px}
+}
+
 </style>
 </head>
 <body>
