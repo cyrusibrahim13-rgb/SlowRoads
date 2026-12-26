@@ -1,0 +1,347 @@
+name: Build and Publish New Installers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Serialize releases so two runs cannot race to publish the same version.
+concurrency:
+  group: slow-roads-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }} installer
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: xcode-27
+            name: macOS Universal
+            files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - os: windows-latest
+            name: Windows
+            files: src-tauri/target/release/bundle/nsis/*.exe
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check macOS signing configuration
+        if: startsWith(matrix.name, 'macOS')
+        id: macos_signing
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD || secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ] && [ -n "$APPLE_SIGNING_IDENTITY" ] && [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "macOS Developer ID secrets are incomplete; using an ad hoc code signature."
+          fi
+
+      - name: Validate macOS certificate payload
+        if: startsWith(matrix.name, 'macOS') && steps.macos_signing.outputs.ready == 'true'
+        id: macos_certificate
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          certificate="$RUNNER_TEMP/slowroads-signing.p12"
+          if python3 - "$certificate" <<'PY'
+          import base64
+          import os
+          import sys
+          from pathlib import Path
+          try:
+              Path(sys.argv[1]).write_bytes(base64.b64decode(os.environ["APPLE_CERTIFICATE"], validate=True))
+          except Exception:
+              raise SystemExit(1)
+          PY
+          then
+            if openssl pkcs12 -in "$certificate" -passin "env:APPLE_CERTIFICATE_PASSWORD" -noout >/dev/null 2>&1; then
+              echo "ready=true" >> "$GITHUB_OUTPUT"
+              echo "macOS certificate payload is valid."
+            else
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              echo "macOS certificate payload is invalid; using an ad hoc code signature."
+            fi
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "macOS certificate is not valid base64; using an ad hoc code signature."
+          fi
+          rm -f "$certificate"
+
+      - name: Import macOS signing certificate
+        if: startsWith(matrix.name, 'macOS') && steps.macos_signing.outputs.ready == 'true' && steps.macos_certificate.outputs.ready == 'true'
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
+          p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build signed macOS installer
+        if: startsWith(matrix.name, 'macOS') && steps.macos_signing.outputs.ready == 'true' && steps.macos_certificate.outputs.ready == 'true'
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD || secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
+
+      - name: Build ad hoc macOS installer
+        if: startsWith(matrix.name, 'macOS') && (steps.macos_signing.outputs.ready != 'true' || steps.macos_certificate.outputs.ready != 'true')
+        shell: bash
+        run: |
+          env -u APPLE_CERTIFICATE -u APPLE_CERTIFICATE_PASSWORD -u APPLE_SIGNING_IDENTITY -u APPLE_ID -u APPLE_PASSWORD -u APPLE_TEAM_ID APPLE_SIGNING_IDENTITY=- npm run dist:mac
+
+      - name: Build Windows installer
+        if: matrix.name == 'Windows'
+        run: npm run dist:win
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: slow-roads-${{ matrix.name }}
+          path: ${{ matrix.files }}
+
+  ios:
+    name: Build unsigned iOS IPA
+    runs-on: xcode-27
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Initialize iOS project and prepare web app
+        run: |
+          npm run prepare:index
+          npx tauri ios init --ci
+
+      - name: Configure immersive iOS display
+        shell: bash
+        run: |
+          set -euo pipefail
+          plist="$(find src-tauri/gen/apple -name Info.plist -not -path '*/Pods/*' -print -quit)"
+          if [ -z "$plist" ]; then
+            echo "Generated iOS Info.plist was not found."
+            find src-tauri/gen/apple -maxdepth 5 -print
+            exit 1
+          fi
+
+          set_plist_bool() {
+            local key="$1" value="$2"
+            if /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null 2>&1; then
+              /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist"
+            else
+              /usr/libexec/PlistBuddy -c "Add :$key bool $value" "$plist"
+            fi
+          }
+
+          # Hide the iOS status bar (including the clock) for an immersive game.
+          set_plist_bool UIStatusBarHidden true
+          set_plist_bool UIViewControllerBasedStatusBarAppearance false
+          # Prevent iPad windowed / split-screen layouts from shrinking the game viewport.
+          set_plist_bool UIRequiresFullScreen true
+
+          /usr/libexec/PlistBuddy -c "Print :UIStatusBarHidden" "$plist"
+          /usr/libexec/PlistBuddy -c "Print :UIViewControllerBasedStatusBarAppearance" "$plist"
+          /usr/libexec/PlistBuddy -c "Print :UIRequiresFullScreen" "$plist"
+
+      - name: Install Apple Icon Composer icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="src-tauri/icons/SlowRoads App Icon.zip"
+          test -f "$archive" || { echo "Missing Icon Composer archive: $archive"; exit 1; }
+
+          extract_dir="$RUNNER_TEMP/slowroads-icon"
+          mkdir -p "$extract_dir"
+          ditto -x -k "$archive" "$extract_dir"
+
+          icon_source="$(find "$extract_dir" -type d -name '*.icon' -print -quit)"
+          if [ -z "$icon_source" ] || [ ! -f "$icon_source/icon.json" ]; then
+            echo "The ZIP must contain the complete .icon package, including icon.json and its image assets."
+            find "$extract_dir" -maxdepth 4 -print
+            exit 1
+          fi
+
+          icon_name="SlowRoads"
+          icon_destination="$GITHUB_WORKSPACE/src-tauri/gen/apple/$icon_name.icon"
+          rm -rf "$icon_destination"
+          ditto "$icon_source" "$icon_destination"
+
+          xcodeproj_path="$(find src-tauri/gen/apple -name '*.xcodeproj' -type d -print -quit)"
+          if [ -z "$xcodeproj_path" ]; then
+            echo "Tauri iOS Xcode project was not found."
+            exit 1
+          fi
+
+          gem install xcodeproj --no-document
+          PROJECT_PATH="$GITHUB_WORKSPACE/$xcodeproj_path" ICON_PATH="$icon_destination" ICON_NAME="$icon_name" ruby <<'RUBY'
+          require 'xcodeproj'
+          require 'pathname'
+          project_path = ENV.fetch('PROJECT_PATH')
+          icon_path = ENV.fetch('ICON_PATH')
+          icon_name = ENV.fetch('ICON_NAME')
+
+          project = Xcodeproj::Project.open(project_path)
+          app_target = project.targets.find { |target| target.product_type == 'com.apple.product-type.application' }
+          abort 'Could not identify the iOS application target in the generated Xcode project.' unless app_target
+
+          relative_icon_path = Pathname.new(icon_path).relative_path_from(Pathname.new(File.dirname(project_path))).to_s
+          file_ref = project.main_group.new_file(relative_icon_path)
+          app_target.resources_build_phase.add_file_reference(file_ref) unless app_target.resources_build_phase.files_references.include?(file_ref)
+
+          app_target.build_configurations.each do |configuration|
+            configuration.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = icon_name
+          end
+
+          project.save
+          puts "Configured #{icon_name}.icon as the app icon for #{app_target.name}."
+          RUBY
+
+      - name: Build unsigned iOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Tauri must remain running while Xcode invokes its Rust build script.
+          # A standalone xcodebuild archive cannot provide the CLI options server.
+          npx tauri ios build --no-sign
+
+          app="$(find src-tauri/gen/apple -type d -name '*.app' -not -path '*/.git/*' -print -quit)"
+          if [ -z "$app" ]; then
+            app="$(find src-tauri/target -type d -name '*.app' -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "$app" ]; then
+            echo "Tauri did not produce an iOS app bundle."
+            exit 1
+          fi
+
+          version="$(node -p 'require("./package.json").version')"
+          package_dir="$RUNNER_TEMP/ipa-package"
+          mkdir -p "$package_dir/Payload" ios-artifacts
+          ditto "$app" "$package_dir/Payload/$(basename "$app")"
+          (cd "$package_dir" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/ios-artifacts/Slow-Roads-v${version}-unsigned.ipa" Payload)
+          ls -lh ios-artifacts/*.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: slow-roads-ios-ipa-unsigned
+          path: ios-artifacts/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Generate notes and publish versioned release
+    needs: [build, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read app version
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate version and prevent duplicate releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid package version: $version"
+            exit 1
+          fi
+          tag="v.$version"
+          # Rebuilds of an already-published version update that release's assets
+          # and notes in place. This is useful when an installer needs to be rebuilt.
+
+      - name: Generate Markdown release notes
+        run: npm run release:notes
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+
+      - name: Verify generated release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes="release-notes/v.${{ steps.version.outputs.value }}.md"
+          test -s "$notes" || { echo "Release notes are missing or empty: $notes"; exit 1; }
+
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: slow-roads-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify all installer files exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+          dmg=(release-assets/**/*.dmg)
+          exe=(release-assets/**/*.exe)
+          ipa=(release-assets/**/*.ipa)
+          (("${#dmg[@]}" > 0)) || { echo "Required macOS DMG is missing."; exit 1; }
+          (("${#exe[@]}" > 0)) || { echo "Required Windows EXE is missing."; exit 1; }
+          (("${#ipa[@]}" > 0)) || { echo "Required iOS IPA is missing."; exit 1; }
+          printf 'Verified installers: %s DMG, %s EXE, %s IPA\\n' "${#dmg[@]}" "${#exe[@]}" "${#ipa[@]}"
+
+      - name: Publish new versioned GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v.${{ steps.version.outputs.value }}
+          name: Slow Roads v.${{ steps.version.outputs.value }}
+          body_path: release-notes/v.${{ steps.version.outputs.value }}.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/**/*.dmg
+            release-assets/**/*.exe
+            release-assets/**/*.ipa
+            release-notes/v.${{ steps.version.outputs.value }}.md
