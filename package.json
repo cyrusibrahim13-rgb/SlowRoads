@@ -1,6 +1,6 @@
 {
   "name": "slowroads-desktop",
-  "version": "8.6.0",
+  "version": "8.6.1",
   "description": "Slow Roads desktop app",
   "main": "src-tauri/src/main.rs",
   "author": "",
