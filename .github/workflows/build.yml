@@ -1,8 +1,6 @@
 name: Build release installers
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # Serialize releases so two runs cannot race to publish the same version.
