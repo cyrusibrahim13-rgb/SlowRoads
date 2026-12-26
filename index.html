@@ -1106,6 +1106,51 @@ body.mobile #tesla #rightCol{right:calc(6px + var(--sr));max-width:calc(100vw - 
   body.mobile #tesla #tsGear{left:calc(8px + var(--sl))}
 }
 
+
+/* v8.6.2 mobile edge-control layout:
+   steering + pedals sit beneath the top HUD; the quick-action toolbar is pinned
+   to the bottom safe edge, never above the brake pedal. */
+@media (max-width: 900px), (pointer: coarse) {
+  body.mobile #tSteer {
+    top: calc(58px + var(--st));
+    bottom: auto;
+    left: calc(8px + var(--sl));
+  }
+  body.mobile #tPedals {
+    top: calc(58px + var(--st));
+    bottom: auto;
+    right: calc(8px + var(--sr));
+    align-items: flex-start;
+  }
+  body.mobile #tQuick {
+    left: 50%;
+    right: auto;
+    bottom: calc(8px + var(--sb));
+    top: auto;
+    width: max-content;
+    max-width: calc(100vw - var(--sl) - var(--sr) - 16px);
+    gap: clamp(4px, 1.4vw, 8px);
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  body.mobile .qBtn {
+    width: clamp(36px, 10vw, 50px);
+    height: clamp(36px, 10vw, 50px);
+  }
+  body.mobile #tMore {
+    bottom: calc(8px + var(--sb) + var(--qb) + 12px);
+    max-height: calc(100dvh - var(--st) - var(--sb) - var(--qb) - 96px);
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  body.mobile #tPedals { gap: 8px; }
+  body.mobile #tQuick { bottom: calc(8px + var(--sb)); }
+  body.mobile #tMore {
+    bottom: calc(8px + var(--sb) + var(--qb) + 12px);
+    max-height: calc(100dvh - var(--st) - var(--sb) - var(--qb) - 96px);
+  }
+}
+
 </style>
 </head>
 <body>
