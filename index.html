@@ -1053,6 +1053,59 @@ body.mobile #tesla #rightCol{right:max(calc(10px + var(--sr)),14px);max-width:ca
   body.mobile #topRight>*{height:36px}
 }
 
+
+/* v8.6.1 mobile safe-area + original touch-control sizing pass.
+   Restore the game's native touch sizes; only move the controls to the usable
+   screen edges. Safe-area insets protect the iPhone notch / Dynamic Island. */
+body.mobile{
+  --edge:0px;
+  --sz:clamp(60px,min(14vw,23vh),92px);
+  --qb:clamp(38px,5.2vw,50px);
+}
+@media (orientation:portrait){
+  body.mobile{--sz:clamp(64px,19vw,92px);--qb:46px}
+}
+body.mobile #tSteer{
+  left:var(--sl);
+  bottom:var(--sb);
+  gap:10px;
+}
+body.mobile #tPedals{
+  right:var(--sr);
+  bottom:var(--sb);
+  gap:10px;
+}
+body.mobile #tQuick{
+  gap:6px;
+  max-width:calc(100vw - var(--sl) - var(--sr));
+}
+@media (orientation:portrait){
+  body.mobile #tQuick{
+    bottom:calc(var(--sb) + var(--sz)*1.55 + 14px);
+    gap:8px;
+  }
+}
+body.mobile #tQuick .qBtn{
+  width:var(--qb);
+  height:var(--qb);
+  flex:0 0 var(--qb);
+}
+/* Keep all top-corner controls in the safe area, clear of the notch and island. */
+body.mobile #topRight{
+  top:calc(6px + var(--st));
+  right:calc(6px + var(--sr));
+  max-width:calc(100vw - var(--sl) - var(--sr) - 12px);
+}
+body.mobile #tesla #tsTop>*{top:calc(6px + var(--st))}
+body.mobile #tesla #tsGear{left:calc(6px + var(--sl))}
+body.mobile #tesla #leftCol{left:calc(6px + var(--sl))}
+body.mobile #tesla #rightCol{right:calc(6px + var(--sr));max-width:calc(100vw - var(--sl) - var(--sr) - 12px)}
+/* The center top remains clear for the Dynamic Island on iPhone models. */
+@media (orientation:landscape){
+  body.mobile #topRight{right:calc(8px + var(--sr))}
+  body.mobile #tesla #tsGear{left:calc(8px + var(--sl))}
+}
+
 </style>
 </head>
 <body>
